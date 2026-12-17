@@ -33,10 +33,14 @@
       stroke: var(--muted-foreground);
     }
     #central-live-stage .note-idle,
-    #central-live-stage .beam-line {
+    #central-live-stage .beam-line,
+    #central-live-stage text {
       color: #111827;
       fill: #111827;
       stroke: #111827;
+    }
+    #central-live-stage text {
+      stroke: none;
     }
     #central-live-stage .note-rest {
       color: rgba(17, 24, 39, 0.72);
@@ -44,12 +48,20 @@
       stroke: rgba(17, 24, 39, 0.72);
     }
     #central-live-stage .figure-svg {
-      max-height: 8.75rem !important;
+      max-height: 6.75rem !important;
       width: 100%;
       height: auto;
     }
     #beats-grid .figure-svg {
-      max-height: 4.5rem !important;
+      max-height: 3.5rem !important;
+    }
+    @media (min-width: 640px) {
+      #central-live-stage .figure-svg {
+        max-height: 8.75rem !important;
+      }
+      #beats-grid .figure-svg {
+        max-height: 4.5rem !important;
+      }
     }
     /* Slider Material 3 para BPM */
     #bpm-slider {
@@ -91,25 +103,18 @@
     <!-- Console Unificado do Aplicativo (Proporção Material 3 Mobile-First Fixa) -->
     <div id="app-card" class="bg-[var(--card)]/92 border border-[var(--border)] rounded-2xl sm:rounded-3xl shadow-lg overflow-visible flex-1 min-h-0 flex flex-col justify-between">
 
-      <!-- 1. Palco Visual Superior (Abas + Visualização + Progresso + Seletores Rápidos) -->
-      <section class="p-2.5 sm:p-4 flex-1 flex flex-col gap-2">
-        <div class="flex-1 flex flex-col gap-2">
-          <div class="flex items-center justify-center sm:justify-between">
-            <div class="flex items-center gap-1 bg-[var(--secondary)] p-1 rounded-xl text-[11px] sm:text-xs">
-              <button id="view-notation" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-lg font-medium transition cursor-pointer">🎼 Figuras Rítmicas</button>
-              <button id="view-fingers" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-lg font-medium transition cursor-pointer">✋ Dedos da Mão</button>
-              <button id="view-score" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-lg font-medium transition cursor-pointer">📄 Partitura</button>
-            </div>
-            <span id="meter-title" class="hidden">4/4</span>
-          </div>
+      <!-- 1. Palco Visual Superior (Visualização + Progresso + Seletores Rápidos) -->
+      <section class="p-2 sm:p-4 flex-1 flex flex-col gap-1.5 sm:gap-2 min-h-0">
+        <div class="flex-1 flex flex-col gap-1.5 sm:gap-2 min-h-0">
+          <span id="meter-title" class="hidden">4/4</span>
 
           <!-- Tela Única de Figuras Rítmicas (sem cortes, expande para preencher o palco) -->
           <div id="central-live-stage"
-            class="w-full flex-1 min-h-[195px] sm:min-h-[245px] rounded-2xl p-3 sm:p-4 flex flex-col justify-between gap-1.5 transition-colors duration-150 select-none shadow-sm cursor-pointer">
+            class="w-full flex-1 min-h-[155px] sm:min-h-[230px] rounded-2xl p-2.5 sm:p-4 flex flex-col justify-between gap-1 transition-colors duration-150 select-none shadow-sm cursor-pointer backdrop-blur-[1px]">
           </div>
 
           <!-- Modo Dedos da Mão (ampliado, mostrando os 4 dedos com polegar dobrado na palma) -->
-          <div id="fingers-stage" class="hidden flex-1 min-h-[205px] sm:min-h-[265px]"></div>
+          <div id="fingers-stage" class="hidden flex-1 min-h-[165px] sm:min-h-[250px]"></div>
 
           <!-- Os 4 Tempos Coloridos (sempre na mesma linha) -->
           <div id="beats-grid" class="grid gap-2"></div>
@@ -140,7 +145,7 @@
                   class="h-10 px-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/70 hover:border-[var(--primary)]/60 transition cursor-pointer flex items-center gap-2">
                   <span id="meter-dropdown-label" class="text-sm font-bold font-mono">4/4</span>
                   <span id="meter-dropdown-desc" class="hidden">Quaternário simples</span>
-                  <span class="text-[11px] text-[var(--muted-foreground)]">▾</span>
+                  <svg class="w-4 h-4 text-[var(--foreground)]/75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                 </button>
 
                 <div id="meter-dropdown-menu"
@@ -197,7 +202,7 @@
                   <div id="figure-dropdown-preview" class="w-12 h-8 flex items-center justify-center"></div>
                   <span id="figure-dropdown-name" class="hidden"></span>
                   <span id="figure-dropdown-sub" class="hidden"></span>
-                  <span class="text-[11px] text-[var(--muted-foreground)]">▾</span>
+                  <svg class="w-4 h-4 text-[var(--foreground)]/75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                 </button>
 
                 <div id="figure-dropdown-menu"
@@ -213,11 +218,16 @@
 
             <!-- Botão Dedicado: Playlists de Estudo -->
             <div class="relative" id="playlist-dropdown-wrapper">
-              <button id="playlist-dropdown-btn" type="button" title="Playlists de estudo"
+              <button id="playlist-dropdown-btn" type="button" title="Playlists de estudo e estudos salvos"
                 class="h-10 px-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/70 hover:border-[var(--primary)]/60 transition cursor-pointer flex items-center gap-1.5 text-xs font-semibold">
-                <span>🎵</span>
+                <svg class="w-4 h-4 shrink-0 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 6h13"/>
+                  <path d="M3 12h10"/>
+                  <path d="M3 18h8"/>
+                  <path d="M16 14l5 3-5 3v-6z" fill="currentColor" stroke="none"/>
+                </svg>
                 <span class="hidden sm:inline">Playlists</span>
-                <span class="text-[11px] text-[var(--muted-foreground)]">▾</span>
+                <svg class="w-4 h-4 text-[var(--foreground)]/75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
               </button>
 
               <div id="playlist-dropdown-menu"
@@ -243,16 +253,16 @@
       </section>
 
       <!-- 2. Bloco Central de BPM (Proporção Material 3) -->
-      <section class="px-4 sm:px-6 py-2.5 sm:py-4 border-t border-[var(--card-border)] flex flex-col items-center justify-center gap-2">
+      <section class="px-4 sm:px-6 py-2 sm:py-4 border-t border-[var(--card-border)] flex flex-col items-center justify-center gap-1.5 sm:gap-2 shrink-0">
         <div class="text-[11px] font-bold uppercase tracking-widest text-[var(--primary)] flex items-center gap-1.5">
           <span>BPM</span>
           <span id="bpm-beat-unit" class="text-[var(--muted-foreground)] font-semibold normal-case tracking-normal">♩=</span>
         </div>
 
-        <div class="flex items-center justify-center gap-6 sm:gap-10">
-          <button data-bpm-delta="-1" class="bpm-step w-12 h-12 sm:w-14 sm:h-14 text-2xl font-mono font-bold rounded-full hover:opacity-90 active:scale-95 transition cursor-pointer shadow-sm flex items-center justify-center" style="background-color:#4285F4;color:#ffffff;" title="Diminuir 1 BPM">−</button>
-          <span id="bpm-value" class="text-5xl sm:text-6xl font-extrabold font-mono tabular-nums tracking-tight leading-none min-w-[3ch] text-center">90</span>
-          <button data-bpm-delta="1" class="bpm-step w-12 h-12 sm:w-14 sm:h-14 text-2xl font-mono font-bold rounded-full hover:opacity-90 active:scale-95 transition cursor-pointer shadow-sm flex items-center justify-center" style="background-color:#34A853;color:#ffffff;" title="Aumentar 1 BPM">+</button>
+        <div class="flex items-center justify-center gap-5 sm:gap-10">
+          <button data-bpm-delta="-1" class="bpm-step w-11 h-11 sm:w-14 sm:h-14 text-2xl font-mono font-bold rounded-full hover:opacity-90 active:scale-95 transition cursor-pointer shadow-sm flex items-center justify-center" style="background-color:#4285F4;color:#ffffff;" title="Diminuir 1 BPM">−</button>
+          <span id="bpm-value" class="text-4xl sm:text-6xl font-extrabold font-mono tabular-nums tracking-tight leading-none min-w-[3ch] text-center">90</span>
+          <button data-bpm-delta="1" class="bpm-step w-11 h-11 sm:w-14 sm:h-14 text-2xl font-mono font-bold rounded-full hover:opacity-90 active:scale-95 transition cursor-pointer shadow-sm flex items-center justify-center" style="background-color:#34A853;color:#ffffff;" title="Aumentar 1 BPM">+</button>
         </div>
 
         <div class="w-full max-w-md px-1">
@@ -267,11 +277,11 @@
       </section>
 
       <!-- 3. Dock Inferior (Configurações à esquerda | Play/Pause central | Tap à direita) -->
-      <footer class="px-5 sm:px-10 pb-3.5 sm:pb-5 pt-1.5 flex items-center justify-between gap-4">
+      <footer class="px-5 sm:px-10 pb-2 sm:pb-4 pt-1 flex items-center justify-between gap-4 shrink-0">
         <!-- Configurações / Opções (menu abre para cima para não cortar na base) -->
         <div class="relative" id="options-dropdown-wrapper">
           <button id="options-dropdown-btn" type="button" title="Configurações e opções de estudo"
-            class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border border-[var(--border)] bg-[var(--secondary)]/80 hover:border-[var(--primary)]/60 hover:bg-[var(--secondary)] active:scale-95 transition cursor-pointer flex items-center justify-center text-[var(--foreground)] shadow-sm">
+            class="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl border border-[var(--border)] bg-[var(--secondary)]/80 hover:border-[var(--primary)]/60 hover:bg-[var(--secondary)] active:scale-95 transition cursor-pointer flex items-center justify-center text-[var(--foreground)] shadow-sm">
             <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="3"></circle>
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -301,7 +311,7 @@
               <button id="btn-syllable-mode" type="button"
                 class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] cursor-pointer flex items-center justify-between">
                 <span>Sílabas</span>
-                <strong id="syllable-mode-label">1 e &amp; a</strong>
+                <strong id="syllable-mode-label">1 e i a</strong>
               </button>
             </div>
 
@@ -349,7 +359,7 @@
 
         <!-- Botão Central Iniciar / Pausar (tamanho fixo para nunca deslocar) -->
         <button id="btn-play" type="button"
-          class="w-16 h-16 sm:w-[68px] sm:h-[68px] rounded-2xl font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] shadow-md hover:opacity-90 active:scale-95 transition cursor-pointer flex items-center justify-center">
+          class="w-14 h-14 sm:w-[68px] sm:h-[68px] rounded-2xl font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] shadow-md hover:opacity-90 active:scale-95 transition cursor-pointer flex items-center justify-center">
           <span id="play-icon" class="inline-flex items-center justify-center leading-none">
             <svg class="w-7 h-7 translate-x-[1px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v14l11-7-11-7z"/></svg>
           </span>
@@ -358,17 +368,26 @@
 
         <!-- Tap Tempo à direita -->
         <button id="btn-tap" type="button"
-          class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl text-xs font-semibold border border-[var(--border)] bg-[var(--secondary)]/80 hover:border-[var(--primary)]/60 hover:bg-[var(--secondary)] active:scale-95 transition cursor-pointer flex flex-col items-center justify-center gap-0.5 text-[var(--foreground)] shadow-sm"
+          class="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl text-xs font-semibold border border-[var(--border)] bg-[var(--secondary)]/80 hover:border-[var(--primary)]/60 hover:bg-[var(--secondary)] active:scale-95 transition cursor-pointer flex flex-col items-center justify-center gap-0.5 text-[var(--foreground)] shadow-sm"
           title="Clique no ritmo desejado para definir o BPM">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v0"/>
             <path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/>
             <path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/>
             <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
           </svg>
-          <span class="text-[10px] font-bold tracking-wide uppercase leading-none">Tap</span>
+          <span class="text-[9px] sm:text-[10px] font-bold tracking-wide uppercase leading-none">Tap</span>
         </button>
       </footer>
+
+      <!-- 4. Barra de Navegação Inferior (Abas de Modo) -->
+      <nav class="px-2 sm:px-4 pb-2 pt-1 border-t border-[var(--card-border)] flex items-center justify-center shrink-0">
+        <div class="w-full grid grid-cols-3 gap-1 bg-[var(--secondary)] p-1 rounded-xl text-[11px] sm:text-xs">
+          <button id="view-notation" type="button" class="px-1.5 py-1.5 rounded-lg font-medium transition cursor-pointer text-center truncate">🎼 Figuras Rítmicas</button>
+          <button id="view-fingers" type="button" class="px-1.5 py-1.5 rounded-lg font-medium transition cursor-pointer text-center truncate">✋ Dedos da Mão</button>
+          <button id="view-score" type="button" class="px-1.5 py-1.5 rounded-lg font-medium transition cursor-pointer text-center truncate">📄 Partitura</button>
+        </div>
+      </nav>
 
     </div>
   </div>
@@ -597,6 +616,32 @@
         blocks: [{ flex: 1, rest: true }, { flex: 1, rest: false }]
       },
       {
+        id: 'swing_eighths',
+        name: 'Swing (Tercina 2+1)',
+        short: 'Ginga de Jazz (2/3 + 1/3)',
+        fraction: '2/3 + 1/3 (tercina)',
+        desc: 'Célula clássica do Jazz e Swing: divide o pulso em tercina unindo as duas primeiras colcheias e tocando a terceira.',
+        tip: 'Pense em "Tá ... la" (Spang-a-lang), sentindo o balanço ternário.',
+        events: [
+          { offset: 0, dur: 2/3, rest: false, count: '{B}', solfege: 'Tá' },
+          { offset: 2/3, dur: 1/3, rest: false, count: 'a', solfege: 'la' }
+        ],
+        blocks: [{ flex: 2, rest: false }, { flex: 1, rest: false }]
+      },
+      {
+        id: 'swing_offbeat',
+        name: 'Contratempo Swing',
+        short: 'Pausa + última tercina',
+        fraction: '(2/3) + 1/3 (tercina)',
+        desc: 'Ataque típico de acompanhamento (comping) de Jazz: silêncio nos dois primeiros terços e acento na última colcheia da tercina.',
+        tip: 'Respire na cabeça do tempo e ataque curto no "a" (la).',
+        events: [
+          { offset: 0, dur: 2/3, rest: true, count: '({B})', solfege: '(shh)' },
+          { offset: 2/3, dur: 1/3, rest: false, count: 'a', solfege: 'la' }
+        ],
+        blocks: [{ flex: 2, rest: true }, { flex: 1, rest: false }]
+      },
+      {
         id: 'quarter_rest',
         name: 'Pausa de Semínima',
         short: 'Silêncio',
@@ -752,6 +797,20 @@
           inner = restEighth(40, yHead, 0)
             + noteHead(90, yHead, 1)
             + `<path d="M 95.5 ${yTop} Q 106 ${yTop + 7} 102 ${yTop + 16}" fill="none" stroke-width="2.2" class="${cls(1)}" ${activeStyle(1)} />`;
+          break;
+        case 'swing_eighths':
+          inner = noteHead(36, yHead, 0)
+            + noteHead(96, yHead, 1)
+            + `<path d="M 101.5 ${yTop} Q 112 ${yTop + 7} 108 ${yTop + 16}" fill="none" stroke-width="2.2" class="${cls(1)}" ${activeStyle(1)} />`
+            + `<path d="M 36 ${yTop - 5} L 36 ${yTop - 9} L 62 ${yTop - 9} M 80 ${yTop - 9} L 106 ${yTop - 9} L 106 ${yTop - 5}" fill="none" stroke="currentColor" stroke-width="1.3" class="beam-line" />`
+            + `<text x="71" y="${yTop - 5}" font-size="11" font-weight="700" text-anchor="middle" fill="currentColor" class="text-[var(--muted-foreground)]">3</text>`;
+          break;
+        case 'swing_offbeat':
+          inner = restQuarter(38, yHead - 4, 0)
+            + noteHead(96, yHead, 1)
+            + `<path d="M 101.5 ${yTop} Q 112 ${yTop + 7} 108 ${yTop + 16}" fill="none" stroke-width="2.2" class="${cls(1)}" ${activeStyle(1)} />`
+            + `<path d="M 36 ${yTop - 5} L 36 ${yTop - 9} L 62 ${yTop - 9} M 80 ${yTop - 9} L 106 ${yTop - 9} L 106 ${yTop - 5}" fill="none" stroke="currentColor" stroke-width="1.3" class="beam-line" />`
+            + `<text x="71" y="${yTop - 5}" font-size="11" font-weight="700" text-anchor="middle" fill="currentColor" class="text-[var(--muted-foreground)]">3</text>`;
           break;
         case 'quarter_rest':
         case 'rest':
@@ -976,6 +1035,46 @@
         label: '6/8',
         isCompound: true,
         figures: ['compound_eighths', 'six_sixteenths']
+      },
+      {
+        id: 'jazz_swing_ride',
+        title: '🎷 Jazz Swing (Prato Ride)',
+        desc: '4/4 • 120 BPM • Spang-a-lang (♩ | Swing | ♩ | Swing)',
+        bpm: 120,
+        beats: 4,
+        label: '4/4',
+        isCompound: false,
+        figures: ['quarter', 'swing_eighths', 'quarter', 'swing_eighths']
+      },
+      {
+        id: 'jazz_bebop',
+        title: '🎷 Jazz Bebop (Colcheias Swing)',
+        desc: '4/4 • 136 BPM • Condução swingada em todos os tempos',
+        bpm: 136,
+        beats: 4,
+        label: '4/4',
+        isCompound: false,
+        figures: ['swing_eighths', 'swing_eighths', 'swing_eighths', 'swing_eighths']
+      },
+      {
+        id: 'jazz_comping',
+        title: '🎷 Jazz Comping (Swing + Contratempo)',
+        desc: '4/4 • 112 BPM • Acompanhamento sincopado de jazz',
+        bpm: 112,
+        beats: 4,
+        label: '4/4',
+        isCompound: false,
+        figures: ['swing_eighths', 'swing_offbeat', 'quarter_rest', 'swing_eighths']
+      },
+      {
+        id: 'jazz_waltz',
+        title: '🎷 Jazz Waltz (3/4 Swing)',
+        desc: '3/4 • 132 BPM • Valsa jazzística (♩ | Swing | Swing)',
+        bpm: 132,
+        beats: 3,
+        label: '3/4',
+        isCompound: false,
+        figures: ['quarter', 'swing_eighths', 'swing_eighths']
       }
     ];
 
@@ -1367,7 +1466,8 @@
       const beatColor = BEAT_COLORS[beatIdx % BEAT_COLORS.length];
       const activeEvIdx = state.isPlaying && state.activeBeat === beatIdx ? state.activeEvent : -1;
 
-      el.style.backgroundColor = beatColor.hex;
+      // Fundo do LED central levemente translúcido (~88%) para a marca d'água aparecer sutilmente atrás
+      el.style.backgroundColor = beatColor.hex + 'E0';
       el.style.color = beatColor.textHex;
 
       const syllablesHtml = fig.events.map((ev, evIdx) => {
@@ -1540,13 +1640,16 @@
 
     function formatSyllable(ev, beatNum) {
       const raw = state.syllableMode === 'count' ? ev.count : ev.solfege;
-      return raw.replace('{B}', String(beatNum));
+      return raw.replace('{B}', String(beatNum)).replace(/&/g, 'i');
     }
+
+    let lastBeatTapIdx = -1;
+    let lastBeatTapAt = 0;
 
     function renderBeatsGrid() {
       const grid = document.getElementById('beats-grid');
-      grid.className = 'grid gap-2 overflow-x-auto pb-1';
-      grid.style.gridTemplateColumns = `repeat(${state.beatsPerMeasure}, minmax(68px, 1fr))`;
+      grid.className = 'grid gap-1.5 sm:gap-2 pb-0.5';
+      grid.style.gridTemplateColumns = `repeat(${state.beatsPerMeasure}, minmax(0, 1fr))`;
 
       grid.innerHTML = Array.from({ length: state.beatsPerMeasure }, (_, idx) => {
         const figId = state.beatFigures[idx] || 'quarter';
@@ -1563,6 +1666,7 @@
             ? `border-color: ${color.hex}; border-top: 3px solid ${color.hex};`
             : `border-top: 3px solid ${color.hex};`;
 
+        const compactSyl = fig.events.length >= 4;
         const syllablesHtml = fig.events.map((ev, evIdx) => {
           const isEvActive = isCurrentBeat && state.activeEvent === evIdx;
           const evColor = getEventColor(ev, color);
@@ -1576,16 +1680,16 @@
             : !ev.rest
               ? `style="border-bottom: 2px solid ${evColor.hex};"`
               : '';
-          return `<span ${sylStyle} class="px-1 py-0.5 rounded text-[11px] font-mono transition ${sylClass}">${formatSyllable(ev, idx + 1)}</span>`;
+          return `<span ${sylStyle} class="${compactSyl ? 'px-1 text-[9px] sm:text-[11px]' : 'px-1.5 text-[10px] sm:text-[11px]'} py-0.5 rounded font-mono leading-none transition shrink-0 ${sylClass}">${formatSyllable(ev, idx + 1)}</span>`;
         }).join('');
 
         return `
-          <div data-beat-card="${idx}" style="${cardStyle}"
-            class="min-w-0 rounded-lg border border-[var(--card-border)] bg-[var(--background)]/70 p-2 flex flex-col justify-between gap-1.5 transition cursor-pointer ${borderClass}">
-            <div class="flex items-center justify-between gap-1 text-[11px]">
+          <div data-beat-card="${idx}" style="${cardStyle}" title="Toque duplo para escolher a figura deste tempo"
+            class="min-w-0 rounded-lg border border-[var(--card-border)] bg-[var(--background)]/70 p-1.5 sm:p-2 flex flex-col justify-between gap-1 transition cursor-pointer select-none ${borderClass}">
+            <div class="flex items-center justify-between gap-1 text-[10px] sm:text-[11px]">
               <span class="inline-flex items-center gap-1 font-semibold truncate">
                 <span class="w-2 h-2 rounded-full inline-block shrink-0" style="background-color: ${color.hex};"></span>
-                <span>T${idx + 1}${idx === 0 ? ' • Forte' : ''}</span>
+                <span class="truncate">T${idx + 1}${idx === 0 ? ' • Forte' : ''}</span>
               </span>
             </div>
 
@@ -1593,7 +1697,7 @@
               ${renderFigureSVG(figId, activeEv, true, color)}
             </div>
 
-            <div class="flex items-center justify-center gap-1 flex-wrap pt-1 border-t border-[var(--card-border)]">
+            <div class="flex items-center justify-center ${compactSyl ? 'gap-0.5 flex-nowrap' : 'gap-1 flex-wrap'} pt-1 border-t border-[var(--card-border)]">
               ${syllablesHtml}
             </div>
           </div>
@@ -1601,14 +1705,33 @@
       }).join('');
 
       grid.querySelectorAll('[data-beat-card]').forEach(el => {
-        el.addEventListener('click', () => {
+        el.addEventListener('click', (e) => {
           const idx = Number(el.getAttribute('data-beat-card'));
+          const now = Date.now();
+          const isDoubleTap = (lastBeatTapIdx === idx && (now - lastBeatTapAt) < 380);
+          lastBeatTapIdx = idx;
+          lastBeatTapAt = now;
+
           state.editMode = 'per-beat';
           state.selectedBeatIndex = idx;
           state.guideFigureId = state.beatFigures[idx];
           updateEditModeUI();
           renderBeatsGrid();
+          renderCentralStage();
           renderGuide();
+
+          if (isDoubleTap) {
+            e.stopPropagation();
+            lastBeatTapIdx = -1;
+            const figMenu = document.getElementById('figure-dropdown-menu');
+            const meterMenu = document.getElementById('meter-dropdown-menu');
+            const plMenu = document.getElementById('playlist-dropdown-menu');
+            const optMenu = document.getElementById('options-dropdown-menu');
+            if (meterMenu) meterMenu.classList.add('hidden');
+            if (plMenu) plMenu.classList.add('hidden');
+            if (optMenu) optMenu.classList.add('hidden');
+            if (figMenu) figMenu.classList.remove('hidden');
+          }
         });
       });
 
@@ -1632,7 +1755,7 @@
       const fingerSlots = [
         { key: 'head', defaultLabel: String(beatIdx + 1), cx: 118, tipY: 36,  baseY: 160, wTop: 32, wBase: 40, angle: -6, labelY: 72 },
         { key: 'e',    defaultLabel: 'e',                 cx: 168, tipY: 14,  baseY: 154, wTop: 34, wBase: 42, angle: -2, labelY: 52 },
-        { key: '&',    defaultLabel: '&',                 cx: 218, tipY: 26,  baseY: 156, wTop: 34, wBase: 42, angle: 2,  labelY: 64 },
+        { key: '&',    defaultLabel: 'i',                 cx: 218, tipY: 26,  baseY: 156, wTop: 34, wBase: 42, angle: 2,  labelY: 64 },
         { key: 'a',    defaultLabel: 'a',                 cx: 266, tipY: 56,  baseY: 166, wTop: 30, wBase: 38, angle: 7,  labelY: 90 }
       ];
 
@@ -1665,21 +1788,31 @@
           A ${slot.wTop / 2} ${slot.wTop / 2} 0 0 1 ${xRTop} ${tipArcY}
           Q ${xRBase + 1} ${(slot.baseY + tipArcY) / 2} ${xRBase} ${slot.baseY} Z`;
 
+        const evColor = match
+          ? getEventColor(match.ev, beatColor)
+          : getEventColor({ offset: sIdx / 4, count: slot.key }, beatColor);
+
         const fill = isStruckNow
-          ? '#334155'
+          ? evColor.hex
           : isSweepingSilent
-            ? '#94A3B8'
+            ? evColor.hex + '55'
             : isUsed
-              ? '#E2E8F0'
+              ? evColor.hex + '28'
               : '#F1F5F9';
-        const stroke = isStruckNow ? '#1E293B' : isSweepingSilent ? '#475569' : '#64748B';
+        const stroke = (isUsed || isStruckNow || isSweepingSilent) ? evColor.hex : '#64748B';
         const opacity = (isUsed || isSweepingSilent) ? '1' : '0.45';
-        const textFill = (isStruckNow || isSweepingSilent) ? '#FFFFFF' : '#334155';
+        const textFill = isStruckNow
+          ? evColor.textHex
+          : isSweepingSilent
+            ? '#0F172A'
+            : isUsed
+              ? '#0F172A'
+              : '#64748B';
         const liftY = isStruckNow ? -6 : isSweepingSilent ? -3 : 0;
         const halo = isStruckNow
-          ? `<circle cx="${slot.cx}" cy="${tipArcY}" r="20" fill="none" stroke="#475569" stroke-width="2.5" opacity="0.45" />`
+          ? `<circle cx="${slot.cx}" cy="${tipArcY}" r="20" fill="none" stroke="${evColor.hex}" stroke-width="2.5" opacity="0.55" />`
           : isSweepingSilent
-            ? `<circle cx="${slot.cx}" cy="${tipArcY}" r="18" fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.7" />`
+            ? `<circle cx="${slot.cx}" cy="${tipArcY}" r="18" fill="none" stroke="${evColor.hex}" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.75" />`
             : '';
 
         return `
@@ -3342,7 +3475,7 @@
     document.getElementById('btn-syllable-mode').addEventListener('click', () => {
       state.syllableMode = state.syllableMode === 'count' ? 'solfege' : 'count';
       document.getElementById('syllable-mode-label').textContent =
-        state.syllableMode === 'count' ? '1 e & a' : 'Ta ka di mi';
+        state.syllableMode === 'count' ? '1 e i a' : 'Ta ka di mi';
       renderBeatsGrid();
     });
 
