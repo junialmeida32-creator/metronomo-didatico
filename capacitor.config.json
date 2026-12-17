@@ -1,0 +1,8 @@
+{
+  "appId": "com.metronomo.didatico",
+  "appName": "Metronomo Didatico",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

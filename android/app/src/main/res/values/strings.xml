@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Metronomo Didatico</string>
+    <string name="title_activity_main">Metronomo Didatico</string>
+    <string name="package_name">com.metronomo.didatico</string>
+    <string name="custom_url_scheme">com.metronomo.didatico</string>
+</resources>

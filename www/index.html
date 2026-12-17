@@ -1,0 +1,3377 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Metrônomo Didático v2 — Figuras Rítmicas na Pulsação</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    html, body {
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    button, label, input, select {
+      touch-action: manipulation;
+    }
+    .note-active {
+      color: var(--primary);
+      fill: var(--primary);
+      stroke: var(--primary);
+    }
+    .note-idle {
+      color: var(--foreground);
+      fill: var(--foreground);
+      stroke: var(--foreground);
+    }
+    .note-rest {
+      color: var(--muted-foreground);
+      fill: var(--muted-foreground);
+      stroke: var(--muted-foreground);
+    }
+    #central-live-stage .note-idle,
+    #central-live-stage .beam-line {
+      color: #111827;
+      fill: #111827;
+      stroke: #111827;
+    }
+    #central-live-stage .note-rest {
+      color: rgba(17, 24, 39, 0.72);
+      fill: rgba(17, 24, 39, 0.72);
+      stroke: rgba(17, 24, 39, 0.72);
+    }
+    #central-live-stage .figure-svg {
+      max-height: 5.75rem;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 min-h-screen">
+  <div id="app-watermark" aria-hidden="true" style="position:fixed;inset:0;z-index:0;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+    <img src="data:image/jpeg;base64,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" alt="" style="width:min(76vw,380px);height:auto;opacity:0.08;mix-blend-mode:multiply;user-select:none;" />
+  </div>
+  <div id="app-shell" style="position:relative;z-index:1;" class="w-full max-w-4xl mx-auto px-2.5 sm:px-4 py-2 sm:py-3 transition-all duration-200">
+
+    <!-- Console Unificado do Aplicativo -->
+    <div class="bg-[var(--card)]/92 border border-[var(--border)] rounded-2xl shadow-lg overflow-visible">
+
+      <!-- 1. Barra Superior + BPM (inspirada no modelo de app) -->
+      <header class="px-3.5 sm:px-5 pt-3 pb-2.5 border-b border-[var(--card-border)] space-y-2.5">
+        <!-- Linha do BPM: Botões −/+ na paleta Google e próximos do BPM | Tap & Play à direita -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="flex items-center gap-1.5">
+              <button data-bpm-delta="-1" class="bpm-step w-14 h-14 text-2xl font-mono font-bold rounded-2xl hover:opacity-90 transition cursor-pointer shadow-sm flex items-center justify-center" style="background-color:#4285F4;color:#ffffff;" title="Diminuir 1 BPM">−</button>
+              <button data-bpm-delta="1" class="bpm-step w-14 h-14 text-2xl font-mono font-bold rounded-2xl hover:opacity-90 transition cursor-pointer shadow-sm flex items-center justify-center" style="background-color:#34A853;color:#ffffff;" title="Aumentar 1 BPM">+</button>
+            </div>
+
+            <div class="flex flex-col items-start">
+              <div class="flex items-baseline gap-1">
+                <span id="bpm-beat-unit" class="text-sm font-semibold text-[var(--muted-foreground)]">♩=</span>
+                <span id="bpm-value" class="text-4xl sm:text-5xl font-extrabold font-mono tabular-nums tracking-tight leading-none">90</span>
+              </div>
+              <div class="flex items-center gap-1.5 mt-0.5">
+                <span id="tempo-name" class="text-xs text-[var(--muted-foreground)]">(Moderato)</span>
+                <span id="prog-badge" class="hidden text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] font-semibold">↗ +2/4c</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="btn-tap" type="button"
+              class="px-3 py-2.5 rounded-xl text-xs font-medium border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition cursor-pointer"
+              title="Clique no ritmo desejado para definir o BPM">
+              Tap
+            </button>
+            <button id="btn-play" type="button"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-[var(--primary)] text-[var(--primary-foreground)] shadow-sm hover:opacity-90 transition cursor-pointer">
+              <span id="play-icon">▶</span>
+              <span id="play-label">Iniciar</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Slider de BPM em largura total -->
+        <input id="bpm-slider" type="range" min="30" max="240" value="100"
+          class="w-full accent-[var(--primary)] cursor-pointer" />
+
+        <!-- Linha de Pílulas Compactas: Compasso | Figura (apenas ícone) | Opções -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex items-center gap-2">
+            <!-- Compasso (Balão/Lista) -->
+            <div class="relative" id="meter-dropdown-wrapper">
+              <button id="meter-dropdown-btn" type="button"
+                class="h-10 px-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/70 hover:border-[var(--primary)]/60 transition cursor-pointer flex items-center gap-2">
+                <span id="meter-dropdown-label" class="text-sm font-bold font-mono">4/4</span>
+                <span id="meter-dropdown-desc" class="hidden">Quaternário simples</span>
+                <span class="text-[11px] text-[var(--muted-foreground)]">▾</span>
+              </button>
+
+              <div id="meter-dropdown-menu"
+                class="hidden absolute left-0 top-full z-50 mt-1 w-60 bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-2xl p-1.5 space-y-0.5">
+                <div class="px-2 py-0.5 text-[10px] uppercase tracking-wider text-[var(--muted-foreground)] font-semibold">Simples</div>
+                <button type="button" data-beats="2" data-label="2/4" data-desc="Binário simples" class="meter-btn w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between cursor-pointer">
+                  <span class="font-mono font-bold">2/4</span><span class="text-[11px] opacity-75">Binário</span>
+                </button>
+                <button type="button" data-beats="3" data-label="3/4" data-desc="Ternário simples" class="meter-btn w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between cursor-pointer">
+                  <span class="font-mono font-bold">3/4</span><span class="text-[11px] opacity-75">Ternário</span>
+                </button>
+                <button type="button" data-beats="4" data-label="4/4" data-desc="Quaternário simples" class="meter-btn w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between cursor-pointer">
+                  <span class="font-mono font-bold">4/4</span><span class="text-[11px] opacity-75">Quaternário</span>
+                </button>
+                <button type="button" data-beats="5" data-label="5/4" data-desc="Quinário simples" class="meter-btn w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between cursor-pointer">
+                  <span class="font-mono font-bold">5/4</span><span class="text-[11px] opacity-75">Quinário</span>
+                </button>
+                <button type="button" data-beats="3" data-label="3/8" data-desc="Ternário em colcheia" class="meter-btn w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between cursor-pointer">
+                  <span class="font-mono font-bold">3/8</span><span class="text-[11px] opacity-75">Ternário (colcheia)</span>
+                </button>
+                <div class="px-2 pt-1.5 pb-0.5 text-[10px] uppercase tracking-wider text-[var(--muted-foreground)] font-semibold border-t border-[var(--card-border)]">Compostos</div>
+                <button type="button" data-beats="2" data-label="6/8" data-desc="Binário composto" data-compound="true" class="meter-btn w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between cursor-pointer">
+                  <span class="font-mono font-bold">6/8</span><span class="text-[11px] opacity-75">2 pulsos (3 notas)</span>
+                </button>
+                <button type="button" data-beats="4" data-label="12/8" data-desc="Quaternário composto" data-compound="true" class="meter-btn w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between cursor-pointer">
+                  <span class="font-mono font-bold">12/8</span><span class="text-[11px] opacity-75">4 pulsos (3 notas)</span>
+                </button>
+                <div class="px-2 pt-1.5 pb-1 border-t border-[var(--card-border)] space-y-1.5">
+                  <div class="text-[10px] uppercase tracking-wider text-[var(--muted-foreground)] font-semibold">Personalizar</div>
+                  <div class="flex items-center gap-1">
+                    <input id="custom-meter-num" type="number" min="1" max="16" value="4"
+                      class="w-12 px-1.5 py-1 text-xs font-mono text-center rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+                    <span class="text-xs font-bold text-[var(--muted-foreground)]">/</span>
+                    <select id="custom-meter-den"
+                      class="w-14 px-1 py-1 text-xs font-mono rounded-lg border border-[var(--border)] bg-[var(--background)] cursor-pointer">
+                      <option value="2">2</option>
+                      <option value="4" selected>4</option>
+                      <option value="8">8</option>
+                      <option value="16">16</option>
+                    </select>
+                    <button id="btn-apply-custom-meter" type="button"
+                      class="flex-1 px-2 py-1 text-xs font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+                      OK
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Figura Rítmica: apenas o ícone SVG + seta para abrir a lista -->
+            <div class="relative" id="figure-dropdown-wrapper">
+              <button id="figure-dropdown-btn" type="button" title="Escolher figura rítmica"
+                class="h-10 px-2.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/70 hover:border-[var(--primary)]/60 transition cursor-pointer flex items-center gap-1.5">
+                <div id="figure-dropdown-preview" class="w-12 h-8 flex items-center justify-center"></div>
+                <span id="figure-dropdown-name" class="hidden"></span>
+                <span id="figure-dropdown-sub" class="hidden"></span>
+                <span class="text-[11px] text-[var(--muted-foreground)]">▾</span>
+              </button>
+
+              <div id="figure-dropdown-menu"
+                class="hidden absolute left-0 top-full z-50 mt-1 w-72 max-h-80 overflow-y-auto bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-2xl p-1.5 space-y-1">
+                <div class="px-2 py-1 text-[10px] text-[var(--muted-foreground)] flex items-center justify-between border-b border-[var(--card-border)]">
+                  <span>Aplicando em:</span>
+                  <strong id="target-beat-label" class="text-[var(--foreground)]">Todos os tempos</strong>
+                </div>
+                <div id="figures-catalog" class="space-y-1"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+          <!-- Botão Dedicado: Playlists de Estudo -->
+          <div class="relative" id="playlist-dropdown-wrapper">
+            <button id="playlist-dropdown-btn" type="button" title="Playlists de estudo"
+              class="h-10 px-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/70 hover:border-[var(--primary)]/60 transition cursor-pointer flex items-center gap-1.5 text-xs font-semibold">
+              <span>🎵</span>
+              <span class="hidden sm:inline">Playlists</span>
+              <span class="text-[11px] text-[var(--muted-foreground)]">▾</span>
+            </button>
+
+            <div id="playlist-dropdown-menu"
+              class="hidden absolute right-0 top-full z-50 mt-1 w-72 max-h-80 overflow-y-auto bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-2xl p-2 space-y-1.5 text-xs">
+              <div class="px-1 text-[10px] uppercase tracking-wider text-[var(--muted-foreground)] font-semibold">Playlists de Estudo</div>
+              <div id="study-playlists" class="space-y-1"></div>
+            </div>
+          </div>
+
+          <!-- Balão de Ajustes (•••): Aplicação das Figuras + Subdivisão + Acento + Sílabas + Progressivo + Modo Noturno -->
+          <div class="relative" id="options-dropdown-wrapper">
+            <button id="options-dropdown-btn" type="button" title="Ajustes de aplicação, subdivisão, acento e contagem"
+              class="h-10 px-3.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/70 hover:border-[var(--primary)]/60 transition cursor-pointer flex items-center gap-1.5 text-sm font-bold tracking-widest">
+              <span>•••</span>
+            </button>
+
+            <div id="options-dropdown-menu"
+              class="hidden absolute right-0 top-full z-50 mt-1 w-72 max-h-[75vh] overflow-y-auto bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-2xl p-3 space-y-3 text-xs">
+              <div id="edit-mode-controls" class="space-y-1.5">
+                <div class="text-[10px] uppercase tracking-wider text-[var(--muted-foreground)] font-semibold">Aplicação das Figuras</div>
+                <div class="grid grid-cols-2 gap-1">
+                  <button id="mode-global" type="button" class="px-2 py-1.5 rounded-lg border border-[var(--border)] cursor-pointer text-center">Compasso inteiro</button>
+                  <button id="mode-per-beat" type="button" class="px-2 py-1.5 rounded-lg border border-[var(--border)] cursor-pointer text-center">Por tempo</button>
+                </div>
+              </div>
+
+              <div class="space-y-2 pt-2 border-t border-[var(--card-border)]">
+                <div class="text-[10px] uppercase tracking-wider text-[var(--muted-foreground)] font-semibold">Áudio &amp; Contagem</div>
+                <label class="flex items-center justify-between cursor-pointer select-none">
+                  <span>Som das subdivisões</span>
+                  <input id="toggle-sub-sound" type="checkbox" checked class="accent-[var(--primary)] w-4 h-4" />
+                </label>
+                <label class="flex items-center justify-between cursor-pointer select-none">
+                  <span>Acentuar tempo 1</span>
+                  <input id="toggle-accent" type="checkbox" checked class="accent-[var(--primary)] w-4 h-4" />
+                </label>
+                <button id="btn-syllable-mode" type="button"
+                  class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] cursor-pointer flex items-center justify-between">
+                  <span>Sílabas</span>
+                  <strong id="syllable-mode-label">1 e &amp; a</strong>
+                </button>
+              </div>
+
+              <!-- Treino Progressivo -->
+              <div class="space-y-2 pt-2 border-t border-[var(--card-border)]">
+                <label class="flex items-center justify-between cursor-pointer select-none">
+                  <span class="text-[10px] uppercase tracking-wider text-[var(--muted-foreground)] font-semibold">Treino Progressivo</span>
+                  <input id="toggle-progressive" type="checkbox" class="accent-[var(--primary)] w-4 h-4" />
+                </label>
+                <div id="progressive-controls" class="grid grid-cols-3 gap-1.5 opacity-60 pointer-events-none transition">
+                  <div>
+                    <span class="block text-[10px] text-[var(--muted-foreground)]">+BPM</span>
+                    <select id="prog-step" class="w-full px-1.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono">
+                      <option value="2" selected>+2</option>
+                      <option value="5">+5</option>
+                      <option value="10">+10</option>
+                    </select>
+                  </div>
+                  <div>
+                    <span class="block text-[10px] text-[var(--muted-foreground)]">A cada</span>
+                    <select id="prog-bars" class="w-full px-1.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono">
+                      <option value="2">2 comp.</option>
+                      <option value="4" selected>4 comp.</option>
+                      <option value="8">8 comp.</option>
+                    </select>
+                  </div>
+                  <div>
+                    <span class="block text-[10px] text-[var(--muted-foreground)]">Máx</span>
+                    <input id="prog-max" type="number" min="40" max="240" value="140"
+                      class="w-full px-1.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono text-center" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Modo Noturno -->
+              <div class="pt-2 border-t border-[var(--card-border)]">
+                <button id="btn-theme-toggle" type="button"
+                  class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] cursor-pointer flex items-center justify-between">
+                  <span>Aparência</span>
+                  <strong id="theme-toggle-label">🌙 Modo Noturno</strong>
+                </button>
+              </div>
+            </div>
+          </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- 3. Palco Visual Unificado (Abas + Mão / Tela Única + Progresso) -->
+      <section class="p-3 sm:p-4 space-y-2.5">
+        <div class="flex items-center justify-center sm:justify-start">
+          <div class="flex items-center gap-1 bg-[var(--secondary)] p-1 rounded-xl text-xs">
+            <button id="view-notation" type="button" class="px-3 py-1.5 rounded-lg font-medium transition cursor-pointer">🎼 Figuras Rítmicas</button>
+            <button id="view-fingers" type="button" class="px-3 py-1.5 rounded-lg font-medium transition cursor-pointer">✋ Dedos da Mão</button>
+            <button id="view-score" type="button" class="px-3 py-1.5 rounded-lg font-medium transition cursor-pointer">📄 Partitura</button>
+          </div>
+          <span id="meter-title" class="hidden">4/4</span>
+        </div>
+
+        <!-- Tela Única de Figuras Rítmicas (sem cortes, altura mínima segura) -->
+        <div id="central-live-stage"
+          class="w-full min-h-[235px] sm:min-h-[245px] rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2 transition-colors duration-150 select-none shadow-sm cursor-pointer">
+        </div>
+
+        <!-- Modo Dedos da Mão (ampliado, mostrando os 4 dedos com polegar dobrado na palma) -->
+        <div id="fingers-stage" class="hidden h-[255px] sm:h-[290px]"></div>
+
+        <!-- Os 4 Tempos Coloridos (sempre na mesma linha) -->
+        <div id="beats-grid" class="grid gap-2"></div>
+
+        <!-- Modo Folha de Partitura (logo abaixo das abas, em folha branca expandida com 4 compassos por linha) -->
+        <div id="score-stage" class="hidden space-y-2.5"></div>
+        <input id="score-file-input" type="file" class="sr-only" />
+
+        <!-- Fita de Progresso do Compasso -->
+        <div class="space-y-1 pt-1">
+          <div class="h-6 flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+            <span>Progresso no compasso</span>
+            <span id="status-readout" class="font-mono tabular-nums inline-flex items-center h-6">Parado</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-[var(--secondary)] overflow-hidden">
+            <div id="measure-progress" class="h-full bg-[var(--primary)] w-0" style="transition: background-color 180ms ease-in-out, box-shadow 180ms ease-in-out;"></div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <script>
+    // Aplica tema padrão apenas quando aberto fora do host (ex.: navegador em outro computador)
+    if (!getComputedStyle(document.documentElement).getPropertyValue('--background').trim()) {
+      const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const vars = dark ? {
+        '--background': '#0f172a', '--card': '#1e293b', '--foreground': '#f8fafc',
+        '--muted-foreground': '#94a3b8', '--border': '#334155', '--card-border': '#334155',
+        '--secondary': '#334155', '--secondary-foreground': '#f1f5f9',
+        '--primary': '#4285F4', '--primary-foreground': '#ffffff'
+      } : {
+        '--background': '#f8fafc', '--card': '#ffffff', '--foreground': '#0f172a',
+        '--muted-foreground': '#64748b', '--border': '#cbd5e1', '--card-border': '#e2e8f0',
+        '--secondary': '#f1f5f9', '--secondary-foreground': '#0f172a',
+        '--primary': '#4285F4', '--primary-foreground': '#ffffff'
+      };
+      Object.entries(vars).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
+    }
+
+    const FIGURES = [
+      {
+        id: 'quarter',
+        name: 'Semínima',
+        short: '1 som',
+        fraction: '1 pulso inteiro',
+        desc: 'É a própria unidade de pulsação. Soa exatamente uma vez a cada batida do metrônomo.',
+        tip: 'Sinta o apoio firme exatamente junto com o clique principal.',
+        events: [{ offset: 0, dur: 1, rest: false, count: '{B}', solfege: 'Tá' }],
+        blocks: [{ flex: 1, rest: false }]
+      },
+      {
+        id: 'dotted_quarter',
+        meterType: 'compound',
+        name: 'Semínima Pontuada',
+        short: '1 som (pulso composto)',
+        fraction: '1 pulso = 3 colcheias',
+        desc: 'Unidade de tempo dos compassos compostos (6/8, 9/8, 12/8). Dura 3 colcheias dentro de um único pulso.',
+        tip: 'Sinta o pulso inteiro com subdivisão interna ternária.',
+        events: [{ offset: 0, dur: 1, rest: false, count: '{B}', solfege: 'Tá' }],
+        blocks: [{ flex: 1, rest: false }]
+      },
+      {
+        id: 'compound_eighths',
+        meterType: 'compound',
+        name: 'Três Colcheias',
+        short: '3 sons naturais',
+        fraction: '1/3 + 1/3 + 1/3',
+        desc: 'Subdivisão natural do compasso composto (sem quiáltera). Cada pulso se divide em três colcheias iguais.',
+        tip: 'Conte "{B} e a" mantendo as três colcheias equilibradas.',
+        events: [
+          { offset: 0, dur: 1/3, rest: false, count: '{B}', solfege: 'Tá' },
+          { offset: 1/3, dur: 1/3, rest: false, count: 'e', solfege: 'ti' },
+          { offset: 2/3, dur: 1/3, rest: false, count: 'a', solfege: 'la' }
+        ],
+        blocks: [{ flex: 1, rest: false }, { flex: 1, rest: false }, { flex: 1, rest: false }]
+      },
+      {
+        id: 'quarter_eighth',
+        meterType: 'compound',
+        name: 'Semínima + Colcheia',
+        short: 'Longa + curta (2+1)',
+        fraction: '2/3 + 1/3',
+        desc: 'Célula clássica de compasso composto (ginga ternária): a primeira nota vale duas colcheias e a segunda vale uma.',
+        tip: 'Pense em "Tá ... la": apoie na cabeça e solte a última colcheia.',
+        events: [
+          { offset: 0, dur: 2/3, rest: false, count: '{B}', solfege: 'Tá' },
+          { offset: 2/3, dur: 1/3, rest: false, count: 'a', solfege: 'la' }
+        ],
+        blocks: [{ flex: 2, rest: false }, { flex: 1, rest: false }]
+      },
+      {
+        id: 'eighth_quarter',
+        meterType: 'compound',
+        name: 'Colcheia + Semínima',
+        short: 'Curta + longa (1+2)',
+        fraction: '1/3 + 2/3',
+        desc: 'Inversão da célula composta: nota curta na cabeça seguida de uma semínima sustentada.',
+        tip: 'Ataque leve no "{B}" e apoie no "e".',
+        events: [
+          { offset: 0, dur: 1/3, rest: false, count: '{B}', solfege: 'Ta' },
+          { offset: 1/3, dur: 2/3, rest: false, count: 'e', solfege: 'lá' }
+        ],
+        blocks: [{ flex: 1, rest: false }, { flex: 2, rest: false }]
+      },
+      {
+        id: 'six_sixteenths',
+        meterType: 'compound',
+        name: 'Seis Semicolcheias',
+        short: '6 sons iguais',
+        fraction: '6 × 1/6',
+        desc: 'Subdivide cada uma das três colcheias do pulso composto ao meio, totalizando seis notas iguais no pulso.',
+        tip: 'Sinta dois sons por colcheia dentro da pulsação ternária.',
+        events: [
+          { offset: 0, dur: 1/6, rest: false, count: '{B}', solfege: 'Ta' },
+          { offset: 1/6, dur: 1/6, rest: false, count: 'e', solfege: 'ka' },
+          { offset: 2/6, dur: 1/6, rest: false, count: 'e', solfege: 'ti' },
+          { offset: 3/6, dur: 1/6, rest: false, count: '&', solfege: 'ki' },
+          { offset: 4/6, dur: 1/6, rest: false, count: 'a', solfege: 'la' },
+          { offset: 5/6, dur: 1/6, rest: false, count: 'a', solfege: 'mi' }
+        ],
+        blocks: [{ flex: 1 }, { flex: 1 }, { flex: 1 }, { flex: 1 }, { flex: 1 }, { flex: 1 }]
+      },
+      {
+        id: 'dotted_quarter_rest',
+        meterType: 'compound',
+        name: 'Pausa de Semínima Pontuada',
+        short: 'Silêncio composto',
+        fraction: '(1 pulso composto)',
+        desc: 'Silêncio de um pulso composto inteiro (equivalente a 3 colcheias).',
+        tip: 'Mantenha a pulsação ternária interna durante a pausa.',
+        events: [{ offset: 0, dur: 1, rest: true, count: '({B})', solfege: '(shh)' }],
+        blocks: [{ flex: 1, rest: true }]
+      },
+      {
+        id: 'eighths',
+        name: 'Duas Colcheias',
+        short: '2 sons iguais',
+        fraction: '1/2 + 1/2',
+        desc: 'Divide a pulsação em duas partes exatamente iguais. Muito usada para marcar o contratempo.',
+        tip: 'Conte "{B} e" mantendo o mesmo intervalo entre as duas notas.',
+        events: [
+          { offset: 0, dur: 0.5, rest: false, count: '{B}', solfege: 'Tá' },
+          { offset: 0.5, dur: 0.5, rest: false, count: '&', solfege: 'ti' }
+        ],
+        blocks: [{ flex: 1, rest: false }, { flex: 1, rest: false }]
+      },
+      {
+        id: 'triplet',
+        name: 'Tercina (Quiáltera)',
+        short: '3 sons iguais',
+        fraction: '1/3 + 1/3 + 1/3',
+        desc: 'Divide um pulso binário em três partes iguais. Cria sensação circular ou de balanço.',
+        tip: 'Fale "Tri-ó-la" ou "1-e-a" com três sílabas bem equilibradas.',
+        events: [
+          { offset: 0, dur: 1/3, rest: false, count: '{B}', solfege: 'Tri' },
+          { offset: 1/3, dur: 1/3, rest: false, count: 'e', solfege: 'ó' },
+          { offset: 2/3, dur: 1/3, rest: false, count: 'a', solfege: 'la' }
+        ],
+        blocks: [{ flex: 1, rest: false }, { flex: 1, rest: false }, { flex: 1, rest: false }]
+      },
+      {
+        id: 'sixteenths',
+        name: 'Quatro Semicolcheias',
+        short: '4 sons iguais',
+        fraction: '1/4 + 1/4 + 1/4 + 1/4',
+        desc: 'Divide o pulso em quatro subdivisões rápidas e iguais. Base para levadas de funk, rock e choro.',
+        tip: 'Articule "{B} e & a" ou "Ta-ka-di-mi" sem acelerar o pulso.',
+        events: [
+          { offset: 0, dur: 0.25, rest: false, count: '{B}', solfege: 'Ta' },
+          { offset: 0.25, dur: 0.25, rest: false, count: 'e', solfege: 'ka' },
+          { offset: 0.5, dur: 0.25, rest: false, count: '&', solfege: 'di' },
+          { offset: 0.75, dur: 0.25, rest: false, count: 'a', solfege: 'mi' }
+        ],
+        blocks: [{ flex: 1 }, { flex: 1 }, { flex: 1 }, { flex: 1 }]
+      },
+      {
+        id: 'eighth_two_sixteenths',
+        name: 'Colcheia + 2 Semicolcheias',
+        short: 'Longa-curta-curta',
+        fraction: '1/2 + 1/4 + 1/4',
+        desc: 'Conhecida como "galope". A primeira nota dura metade do pulso e as duas últimas fecham a segunda metade.',
+        tip: 'Pense em "Tá - di-mi": a primeira nota respira antes das duas rápidas.',
+        events: [
+          { offset: 0, dur: 0.5, rest: false, count: '{B}', solfege: 'Tá' },
+          { offset: 0.5, dur: 0.25, rest: false, count: '&', solfege: 'di' },
+          { offset: 0.75, dur: 0.25, rest: false, count: 'a', solfege: 'mi' }
+        ],
+        blocks: [{ flex: 2 }, { flex: 1 }, { flex: 1 }]
+      },
+      {
+        id: 'two_sixteenths_eighth',
+        name: '2 Semicolcheias + Colcheia',
+        short: 'Curta-curta-longa',
+        fraction: '1/4 + 1/4 + 1/2',
+        desc: 'Galope invertido: duas notas rápidas no início do pulso seguidas de uma nota mais longa.',
+        tip: 'Pense em "Ta-ka - dí": ataque rápido e repouso no "&".',
+        events: [
+          { offset: 0, dur: 0.25, rest: false, count: '{B}', solfege: 'Ta' },
+          { offset: 0.25, dur: 0.25, rest: false, count: 'e', solfege: 'ka' },
+          { offset: 0.5, dur: 0.5, rest: false, count: '&', solfege: 'dí' }
+        ],
+        blocks: [{ flex: 1 }, { flex: 1 }, { flex: 2 }]
+      },
+      {
+        id: 'syncopation',
+        name: 'Síncopa',
+        short: 'Curta-longa-curta',
+        fraction: '1/4 + 1/2 + 1/4',
+        desc: 'Figura característica da música brasileira (samba, bossa, choro). Acentua a subdivisão fraca "e" prolongando-a sobre o "&".',
+        tip: 'Fale "Ta - KÁ - mi", dando destaque à nota do meio.',
+        events: [
+          { offset: 0, dur: 0.25, rest: false, count: '{B}', solfege: 'Ta' },
+          { offset: 0.25, dur: 0.5, rest: false, count: 'e', solfege: 'ká' },
+          { offset: 0.75, dur: 0.25, rest: false, count: 'a', solfege: 'mi' }
+        ],
+        blocks: [{ flex: 1 }, { flex: 2 }, { flex: 1 }]
+      },
+      {
+        id: 'dotted_eighth_sixteenth',
+        name: 'Colcheia Pontuada + Semicolcheia',
+        short: 'Bem longa + curta',
+        fraction: '3/4 + 1/4',
+        desc: 'O ponto aumenta a colcheia em 50% (3/4 do pulso), deixando apenas 1/4 para a última semicolcheia.',
+        tip: 'A última nota soa bem colada no próximo pulso ("Tá ... mi").',
+        events: [
+          { offset: 0, dur: 0.75, rest: false, count: '{B}', solfege: 'Tá' },
+          { offset: 0.75, dur: 0.25, rest: false, count: 'a', solfege: 'mi' }
+        ],
+        blocks: [{ flex: 3 }, { flex: 1 }]
+      },
+      {
+        id: 'offbeat',
+        name: 'Contratempo',
+        short: 'Pausa + Colcheia',
+        fraction: '(1/2) + 1/2',
+        desc: 'A cabeça do pulso é silêncio (pausa de colcheia) e o som aparece apenas na metade do tempo.',
+        tip: 'Sinta a batida silenciosa na cabeça e toque exatamente no "e".',
+        events: [
+          { offset: 0, dur: 0.5, rest: true, count: '({B})', solfege: '(shh)' },
+          { offset: 0.5, dur: 0.5, rest: false, count: '&', solfege: 'ti' }
+        ],
+        blocks: [{ flex: 1, rest: true }, { flex: 1, rest: false }]
+      },
+      {
+        id: 'quarter_rest',
+        name: 'Pausa de Semínima',
+        short: 'Silêncio',
+        fraction: '(1 pulso)',
+        desc: 'Um tempo inteiro em silêncio. Excelente exercício didático para testar se você mantém o pulso interno sem apoio sonoro.',
+        tip: 'Respire no tempo da pausa sem perder a regularidade.',
+        events: [{ offset: 0, dur: 1, rest: true, count: '({B})', solfege: '(shh)' }],
+        blocks: [{ flex: 1, rest: true }]
+      }
+    ];
+
+    const FIGURE_MAP = Object.fromEntries(FIGURES.map(f => [f.id, f]));
+    FIGURE_MAP.rest = {
+      id: 'rest',
+      name: 'Pausa',
+      short: 'Silêncio',
+      fraction: 'Pausa',
+      meterType: 'simple',
+      events: [{ offset: 0, dur: 1, count: 'head', rest: true }],
+      blocks: [{ flex: 1, rest: true }]
+    };
+
+    const BEAT_COLORS = [
+      { hex: '#4285F4', textHex: '#ffffff', name: 'Azul' },
+      { hex: '#EA4335', textHex: '#ffffff', name: 'Vermelho' },
+      { hex: '#FBBC05', textHex: '#1f2937', name: 'Amarelo' },
+      { hex: '#34A853', textHex: '#ffffff', name: 'Verde' },
+      { hex: '#A142F4', textHex: '#ffffff', name: 'Roxo' }
+    ];
+
+    const SUBDIVISION_COLORS = {
+      'e': { hex: '#6B7280', textHex: '#ffffff' },
+      '&': { hex: '#F97316', textHex: '#ffffff' },
+      'a': { hex: '#9333EA', textHex: '#ffffff' }
+    };
+
+    function getEventColor(ev, beatColor) {
+      if (ev && SUBDIVISION_COLORS[ev.count]) {
+        return SUBDIVISION_COLORS[ev.count];
+      }
+      return beatColor || { hex: '#4285F4', textHex: '#ffffff' };
+    }
+
+    function renderFigureSVG(figureId, activeIdx = -1, compact = false, beatColor = null) {
+      const w = 132;
+      const h = compact ? 54 : 66;
+      const yHead = compact ? 40 : 48;
+      const yTop = compact ? 12 : 14;
+      const fig = FIGURE_MAP[figureId];
+
+      const cls = (idx, isRest = false) => {
+        if (idx === activeIdx) return 'note-active';
+        return isRest ? 'note-rest' : 'note-idle';
+      };
+
+      const activeStyle = (idx) => {
+        if (idx !== activeIdx || !beatColor) return '';
+        const ev = fig && fig.events ? fig.events[idx] : null;
+        const c = getEventColor(ev, beatColor);
+        return `style="color:${c.hex};fill:${c.hex};stroke:${c.hex};"`;
+      };
+
+      const noteHead = (x, y, idx) => `
+        <g class="${cls(idx)}" ${activeStyle(idx)}>
+          <ellipse cx="${x}" cy="${y}" rx="6.2" ry="4.4" transform="rotate(-20 ${x} ${y})" stroke="none" />
+          <line x1="${x + 5.5}" y1="${y - 1}" x2="${x + 5.5}" y2="${yTop}" stroke-width="2" />
+        </g>`;
+
+      const restQuarter = (x, y, idx) => `
+        <path class="${cls(idx, true)}" ${activeStyle(idx)} fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"
+          d="M ${x-2} ${y-24} L ${x+4} ${y-16} L ${x-3} ${y-9} L ${x+4} ${y-2} C ${x-2} ${y+1}, ${x-2} ${y+6}, ${x+2} ${y+8}" />`;
+
+      const restEighth = (x, y, idx) => `
+        <g class="${cls(idx, true)}" ${activeStyle(idx)}>
+          <circle cx="${x - 3}" cy="${y - 14}" r="2.8" stroke="none" />
+          <path fill="none" stroke-width="2" stroke-linecap="round"
+            d="M ${x - 2} ${y - 12} Q ${x + 3} ${y - 11} ${x + 5} ${y - 15} L ${x - 1} ${y + 2}" />
+        </g>`;
+
+      const beam = (x1, x2, y, thickness = 3.8) =>
+        `<line x1="${x1 + 5.5}" y1="${y}" x2="${x2 + 5.5}" y2="${y}" stroke="currentColor" stroke-width="${thickness}" class="beam-line text-[var(--foreground)]" />`;
+
+      let inner = '';
+      switch (figureId) {
+        case 'quarter':
+          inner = noteHead(66, yHead, 0);
+          break;
+        case 'dotted_quarter':
+          inner = noteHead(62, yHead, 0)
+            + `<circle cx="76" cy="${yHead - 2}" r="2.5" class="${cls(0)}" ${activeStyle(0)} stroke="none" />`;
+          break;
+        case 'compound_eighths':
+          inner = noteHead(30, yHead, 0) + noteHead(66, yHead, 1) + noteHead(102, yHead, 2)
+            + beam(30, 102, yTop);
+          break;
+        case 'quarter_eighth':
+          inner = noteHead(38, yHead, 0)
+            + noteHead(94, yHead, 1)
+            + `<path d="M 99.5 ${yTop} Q 110 ${yTop + 7} 106 ${yTop + 16}" fill="none" stroke-width="2.2" class="${cls(1)}" ${activeStyle(1)} />`;
+          break;
+        case 'eighth_quarter':
+          inner = noteHead(38, yHead, 0)
+            + `<path d="M 43.5 ${yTop} Q 54 ${yTop + 7} 50 ${yTop + 16}" fill="none" stroke-width="2.2" class="${cls(0)}" ${activeStyle(0)} />`
+            + noteHead(94, yHead, 1);
+          break;
+        case 'six_sixteenths':
+          inner = noteHead(16, yHead, 0) + noteHead(36, yHead, 1) + noteHead(56, yHead, 2)
+            + noteHead(76, yHead, 3) + noteHead(96, yHead, 4) + noteHead(116, yHead, 5)
+            + beam(16, 116, yTop)
+            + beam(16, 116, yTop + 6);
+          break;
+        case 'dotted_quarter_rest':
+          inner = restQuarter(62, yHead - 4, 0)
+            + `<circle cx="74" cy="${yHead - 6}" r="2.5" class="${cls(0, true)}" ${activeStyle(0)} stroke="none" />`;
+          break;
+        case 'eighths':
+          inner = noteHead(40, yHead, 0) + noteHead(92, yHead, 1) + beam(40, 92, yTop);
+          break;
+        case 'triplet':
+          inner = noteHead(30, yHead, 0) + noteHead(66, yHead, 1) + noteHead(102, yHead, 2)
+            + beam(30, 102, yTop)
+            + `<text x="71" y="${yTop - 3}" font-size="11" font-weight="700" text-anchor="middle" fill="currentColor" class="text-[var(--muted-foreground)]">3</text>`;
+          break;
+        case 'sixteenths':
+          inner = noteHead(22, yHead, 0) + noteHead(51, yHead, 1) + noteHead(80, yHead, 2) + noteHead(109, yHead, 3)
+            + beam(22, 109, yTop)
+            + beam(22, 109, yTop + 6);
+          break;
+        case 'eighth_two_sixteenths':
+          inner = noteHead(26, yHead, 0) + noteHead(72, yHead, 1) + noteHead(104, yHead, 2)
+            + beam(26, 104, yTop)
+            + beam(72, 104, yTop + 6);
+          break;
+        case 'two_sixteenths_eighth':
+          inner = noteHead(26, yHead, 0) + noteHead(58, yHead, 1) + noteHead(104, yHead, 2)
+            + beam(26, 104, yTop)
+            + beam(26, 58, yTop + 6);
+          break;
+        case 'syncopation':
+          inner = noteHead(24, yHead, 0) + noteHead(58, yHead, 1) + noteHead(104, yHead, 2)
+            + beam(24, 104, yTop)
+            + beam(24, 38, yTop + 6)
+            + beam(90, 104, yTop + 6);
+          break;
+        case 'dotted_eighth_sixteenth':
+          inner = noteHead(34, yHead, 0)
+            + `<circle cx="46" cy="${yHead - 2}" r="2.3" class="${cls(0)}" ${activeStyle(0)} stroke="none" />`
+            + noteHead(96, yHead, 1)
+            + beam(34, 96, yTop)
+            + beam(80, 96, yTop + 6);
+          break;
+        case 'offbeat':
+          inner = restEighth(40, yHead, 0)
+            + noteHead(90, yHead, 1)
+            + `<path d="M 95.5 ${yTop} Q 106 ${yTop + 7} 102 ${yTop + 16}" fill="none" stroke-width="2.2" class="${cls(1)}" ${activeStyle(1)} />`;
+          break;
+        case 'quarter_rest':
+        case 'rest':
+          inner = restQuarter(66, yHead - 4, 0);
+          break;
+      }
+
+      return `<svg viewBox="0 0 ${w} ${h}" class="figure-svg w-full h-auto max-h-16 select-none overflow-visible">${inner}</svg>`;
+    }
+
+    const state = {
+      isPlaying: false,
+      bpm: 90,
+      beatsPerMeasure: 4,
+      meterLabel: '4/4',
+      isCompoundMeter: false,
+      beatFigures: ['quarter', 'quarter', 'quarter', 'quarter'],
+      editMode: 'global',
+      viewMode: 'notation',
+      selectedBeatIndex: 0,
+      syllableMode: 'count',
+      playSubdivisions: true,
+      accentBeatOne: true,
+      activeBeat: -1,
+      activeEvent: -1,
+      guideFigureId: 'quarter',
+      progressive: {
+        enabled: false,
+        stepBpm: 2,
+        everyMeasures: 4,
+        maxBpm: 140,
+        measureCounter: 0
+      },
+      score: {
+        title: 'Estudo Rítmico (4/4)',
+        measures: [],
+        currentMeasureIdx: 0,
+        loopMeasure: false,
+        layoutMode: 'page'
+      },
+      darkMode: false
+    };
+
+    const SCORE_EXAMPLES = [
+      {
+        id: 'estudo44',
+        label: 'Estudo 4/4',
+        title: 'Estudo Rítmico Progressivo (4/4)',
+        xml: `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="3.1"><part id="P1">
+  <measure number="1"><attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>
+    <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration></note>
+    <note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration></note><note><pitch><step>E</step><octave>4</octave></pitch><duration>2</duration></note>
+    <note><pitch><step>F</step><octave>4</octave></pitch><duration>2</duration></note><note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration></note><note><pitch><step>A</step><octave>4</octave></pitch><duration>1</duration></note>
+    <note><pitch><step>B</step><octave>4</octave></pitch><duration>1</duration></note><note><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration></note><note><pitch><step>D</step><octave>5</octave></pitch><duration>1</duration></note><note><pitch><step>E</step><octave>5</octave></pitch><duration>1</duration></note>
+  </measure>
+  <measure number="2">
+    <note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration></note><note><pitch><step>A</step><octave>4</octave></pitch><duration>2</duration></note><note><pitch><step>B</step><octave>4</octave></pitch><duration>1</duration></note>
+    <note><pitch><step>C</step><octave>5</octave></pitch><duration>3</duration></note><note><pitch><step>B</step><octave>4</octave></pitch><duration>1</duration></note>
+    <note><rest/><duration>2</duration></note><note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration></note>
+    <note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration></note>
+  </measure>
+  <measure number="3">
+    <note><pitch><step>E</step><octave>4</octave></pitch><duration>8</duration></note>
+    <note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration></note><note><pitch><step>A</step><octave>4</octave></pitch><duration>2</duration></note>
+    <note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration></note>
+  </measure>
+  <measure number="4">
+    <note><pitch><step>D</step><octave>5</octave></pitch><duration>2</duration></note><note><pitch><step>C</step><octave>5</octave></pitch><duration>2</duration></note>
+    <note><pitch><step>B</step><octave>4</octave></pitch><duration>2</duration></note><note><pitch><step>A</step><octave>4</octave></pitch><duration>2</duration></note>
+    <note><pitch><step>G</step><octave>4</octave></pitch><duration>8</duration></note>
+  </measure>
+</part></score-partwise>`
+      },
+      {
+        id: 'samba24',
+        label: 'Samba 2/4',
+        title: 'Levada Síncopa & Semicolcheias (2/4)',
+        xml: `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="3.1"><part id="P1">
+  <measure number="1"><attributes><divisions>4</divisions><time><beats>2</beats><beat-type>4</beat-type></time></attributes>
+    <note><duration>1</duration></note><note><duration>1</duration></note><note><duration>1</duration></note><note><duration>1</duration></note>
+    <note><duration>1</duration></note><note><duration>2</duration></note><note><duration>1</duration></note>
+  </measure>
+  <measure number="2">
+    <note><rest/><duration>2</duration></note><note><duration>2</duration></note>
+    <note><duration>1</duration></note><note><duration>1</duration></note><note><duration>2</duration></note>
+  </measure>
+</part></score-partwise>`
+      },
+      {
+        id: 'bateria44',
+        label: '🥁 Bateria 4/4',
+        title: 'Levada de Bateria (Bumbo, Caixa & Chimbal)',
+        xml: `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="3.1"><part id="P1">
+  <measure number="1"><attributes><divisions>2</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>percussion</sign><line>2</line></clef></attributes>
+    <note><unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched><duration>1</duration><notehead>x</notehead></note>
+    <note><chord/><unpitched><display-step>F</display-step><display-octave>4</display-octave></unpitched><duration>1</duration></note>
+    <note><unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched><duration>1</duration><notehead>x</notehead></note>
+    <note><unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched><duration>1</duration><notehead>x</notehead></note>
+    <note><chord/><unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched><duration>1</duration></note>
+    <note><unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched><duration>1</duration><notehead>x</notehead></note>
+    <note><unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched><duration>1</duration><notehead>x</notehead></note>
+    <note><chord/><unpitched><display-step>F</display-step><display-octave>4</display-octave></unpitched><duration>1</duration></note>
+    <note><unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched><duration>1</duration><notehead>x</notehead></note>
+    <note><unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched><duration>1</duration><notehead>x</notehead></note>
+    <note><chord/><unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched><duration>1</duration></note>
+    <note><unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched><duration>1</duration><notehead>x</notehead></note>
+  </measure>
+  <measure number="2">
+    <note><unpitched><display-step>A</display-step><display-octave>5</display-octave></unpitched><duration>1</duration><notehead>circle-x</notehead></note>
+    <note><chord/><unpitched><display-step>F</display-step><display-octave>4</display-octave></unpitched><duration>1</duration></note>
+    <note><unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched><duration>1</duration><notehead>x</notehead></note>
+    <note><unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched><duration>2</duration></note>
+    <note><unpitched><display-step>E</display-step><display-octave>5</display-octave></unpitched><duration>1</duration></note>
+    <note><unpitched><display-step>D</display-step><display-octave>5</display-octave></unpitched><duration>1</duration></note>
+    <note><unpitched><display-step>A</display-step><display-octave>4</display-octave></unpitched><duration>2</duration></note>
+    <note><chord/><unpitched><display-step>F</display-step><display-octave>4</display-octave></unpitched><duration>2</duration></note>
+  </measure>
+</part></score-partwise>`
+      }
+    ];
+
+    const STUDY_PLAYLISTS = [
+      {
+        id: 'escala',
+        title: 'Escala Rítmica',
+        desc: '4/4 • 80 BPM • 1 → 2 → 3 → 4 notas',
+        bpm: 80,
+        beats: 4,
+        label: '4/4',
+        isCompound: false,
+        figures: ['quarter', 'eighths', 'triplet', 'sixteenths']
+      },
+      {
+        id: 'samba',
+        title: 'Samba / Síncopa',
+        desc: '2/4 • 90 BPM • Semicolcheia + Síncopa',
+        bpm: 90,
+        beats: 2,
+        label: '2/4',
+        isCompound: false,
+        figures: ['sixteenths', 'syncopation']
+      },
+      {
+        id: 'galope',
+        title: 'Galope & Variações',
+        desc: '4/4 • 85 BPM • Galope + Invertido',
+        bpm: 85,
+        beats: 4,
+        label: '4/4',
+        isCompound: false,
+        figures: ['eighth_two_sixteenths', 'two_sixteenths_eighth', 'eighth_two_sixteenths', 'eighths']
+      },
+      {
+        id: 'composto',
+        title: 'Compasso Composto',
+        desc: '6/8 • 72 BPM • Pulso + 3 Colcheias',
+        bpm: 72,
+        beats: 2,
+        label: '6/8',
+        isCompound: true,
+        figures: ['dotted_quarter', 'compound_eighths']
+      },
+      {
+        id: 'contratempo',
+        title: 'Contratempo (Offbeat)',
+        desc: '4/4 • 84 BPM • Semínima + Contratempo no "&"',
+        bpm: 84,
+        beats: 4,
+        label: '4/4',
+        isCompound: false,
+        figures: ['quarter', 'offbeat', 'quarter', 'offbeat']
+      },
+      {
+        id: 'pontuada16',
+        title: 'Pontuada + Semicolcheia',
+        desc: '4/4 • 76 BPM • Colcheia pontuada + 16ª',
+        bpm: 76,
+        beats: 4,
+        label: '4/4',
+        isCompound: false,
+        figures: ['dotted_eighth_sixteenth', 'eighths', 'dotted_eighth_sixteenth', 'quarter']
+      },
+      {
+        id: 'valsa34',
+        title: 'Valsa & Tercina (3/4)',
+        desc: '3/4 • 96 BPM • Pulso + Colcheias + Tercina',
+        bpm: 96,
+        beats: 3,
+        label: '3/4',
+        isCompound: false,
+        figures: ['quarter', 'eighths', 'triplet']
+      },
+      {
+        id: 'funk16',
+        title: 'Groove Funk (16ªs)',
+        desc: '4/4 • 88 BPM • Semicolcheias + Síncopa + Offbeat',
+        bpm: 88,
+        beats: 4,
+        label: '4/4',
+        isCompound: false,
+        figures: ['sixteenths', 'syncopation', 'offbeat', 'two_sixteenths_eighth']
+      },
+      {
+        id: 'pausas',
+        title: 'Pausas & Respiração',
+        desc: '4/4 • 80 BPM • Controle de silêncio e entrada',
+        bpm: 80,
+        beats: 4,
+        label: '4/4',
+        isCompound: false,
+        figures: ['quarter', 'quarter_rest', 'eighths', 'offbeat']
+      },
+      {
+        id: 'composto6',
+        title: 'Composto Avançado (6/8)',
+        desc: '6/8 • 66 BPM • Ternário + 6 Semicolcheias',
+        bpm: 66,
+        beats: 2,
+        label: '6/8',
+        isCompound: true,
+        figures: ['compound_eighths', 'six_sixteenths']
+      }
+    ];
+
+    let audioCtx = null;
+    let schedulerTimer = null;
+    let nextBeatTime = 0;
+    let currentBeatIdx = 0;
+    let scheduledMeasureIdx = 0;
+    let measureStartTime = 0;
+    const visualQueue = [];
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playClick(time, type) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      if (type === 'accent') {
+        osc.frequency.setValueAtTime(1100, time);
+        osc.type = 'triangle';
+        gain.gain.setValueAtTime(0.55, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.065);
+      } else if (type === 'beat') {
+        osc.frequency.setValueAtTime(780, time);
+        osc.type = 'triangle';
+        gain.gain.setValueAtTime(0.38, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.055);
+      } else {
+        const subFreq = type === 'sub-and' ? 660 : 540;
+        osc.frequency.setValueAtTime(subFreq, time);
+        osc.type = 'sine';
+        gain.gain.setValueAtTime(0.34, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.04);
+      }
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(time);
+      osc.stop(time + 0.08);
+    }
+
+    function playScoreNote(midi, time, durSec) {
+      if (!audioCtx) return;
+      const safeMidi = Number.isFinite(midi) ? Math.max(36, Math.min(96, midi)) : 69;
+      const freq = 440 * Math.pow(2, (safeMidi - 69) / 12);
+      const len = Math.max(0.12, Math.min(2.4, durSec * 0.92));
+
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc1.type = 'triangle';
+      osc1.frequency.setValueAtTime(freq, time);
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(freq * 2, time);
+
+      const g2 = audioCtx.createGain();
+      g2.gain.setValueAtTime(0.22, time);
+
+      gain.gain.setValueAtTime(0.001, time);
+      gain.gain.linearRampToValueAtTime(0.26, time + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.08, time + len * 0.55);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + len);
+
+      osc1.connect(gain);
+      osc2.connect(g2);
+      g2.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc1.start(time);
+      osc2.start(time);
+      osc1.stop(time + len + 0.03);
+      osc2.stop(time + len + 0.03);
+    }
+
+    let drumNoiseBuffer = null;
+    function getDrumNoiseBuffer() {
+      if (!audioCtx) return null;
+      if (!drumNoiseBuffer) {
+        const len = Math.floor(audioCtx.sampleRate * 0.75);
+        drumNoiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const data = drumNoiseBuffer.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      }
+      return drumNoiseBuffer;
+    }
+
+    function triggerMetallicShimmer(time, dur, cutoffHz, level, withBell = false) {
+      if (!audioCtx) return;
+      const ratios = [205, 304, 369, 522, 540, 800];
+      const master = audioCtx.createGain();
+      const hp = audioCtx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(cutoffHz, time);
+
+      master.gain.setValueAtTime(0.001, time);
+      master.gain.linearRampToValueAtTime(level, time + 0.003);
+      master.gain.exponentialRampToValueAtTime(0.001, time + dur);
+      hp.connect(master);
+      master.connect(audioCtx.destination);
+
+      ratios.forEach(freq => {
+        const osc = audioCtx.createOscillator();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(freq, time);
+        const og = audioCtx.createGain();
+        og.gain.setValueAtTime(0.09, time);
+        osc.connect(og);
+        og.connect(hp);
+        osc.start(time);
+        osc.stop(time + dur + 0.02);
+      });
+
+      const buf = getDrumNoiseBuffer();
+      if (buf) {
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        const nbp = audioCtx.createBiquadFilter();
+        nbp.type = 'highpass';
+        nbp.frequency.setValueAtTime(cutoffHz * 0.9, time);
+        const ng = audioCtx.createGain();
+        ng.gain.setValueAtTime(0.65, time);
+        src.connect(nbp);
+        nbp.connect(ng);
+        ng.connect(master);
+        src.start(time);
+        src.stop(time + dur + 0.02);
+      }
+
+      if (withBell) {
+        [1280, 1940].forEach((bf, bIdx) => {
+          const bOsc = audioCtx.createOscillator();
+          const bGain = audioCtx.createGain();
+          bOsc.type = 'sine';
+          bOsc.frequency.setValueAtTime(bf, time);
+          bGain.gain.setValueAtTime(bIdx === 0 ? 0.14 : 0.08, time);
+          bGain.gain.exponentialRampToValueAtTime(0.001, time + 0.25);
+          bOsc.connect(bGain);
+          bGain.connect(audioCtx.destination);
+          bOsc.start(time);
+          bOsc.stop(time + 0.28);
+        });
+      }
+    }
+
+    function playDrumHit(drumType, time) {
+      if (!audioCtx) return;
+      if (drumType === 'kick') {
+        // Corpo sub-grave + clique de batedor acústico
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(155, time);
+        osc.frequency.exponentialRampToValueAtTime(44, time + 0.095);
+        gain.gain.setValueAtTime(0.75, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.22);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(time);
+        osc.stop(time + 0.24);
+
+        const clickOsc = audioCtx.createOscillator();
+        const clickGain = audioCtx.createGain();
+        clickOsc.type = 'triangle';
+        clickOsc.frequency.setValueAtTime(1600, time);
+        clickOsc.frequency.exponentialRampToValueAtTime(180, time + 0.018);
+        clickGain.gain.setValueAtTime(0.22, time);
+        clickGain.gain.exponentialRampToValueAtTime(0.001, time + 0.022);
+        clickOsc.connect(clickGain);
+        clickGain.connect(audioCtx.destination);
+        clickOsc.start(time);
+        clickOsc.stop(time + 0.03);
+      } else if (drumType === 'snare') {
+        // Esteira (ruído filtrado em duas bandas) + casco de madeira
+        const buf = getDrumNoiseBuffer();
+        if (buf) {
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          const bp = audioCtx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(2400, time);
+          bp.Q.setValueAtTime(0.8, time);
+          const ng = audioCtx.createGain();
+          ng.gain.setValueAtTime(0.42, time);
+          ng.gain.exponentialRampToValueAtTime(0.001, time + 0.17);
+          src.connect(bp);
+          bp.connect(ng);
+          ng.connect(audioCtx.destination);
+          src.start(time);
+          src.stop(time + 0.19);
+        }
+        [185, 310].forEach((f0, idx) => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f0, time);
+          osc.frequency.exponentialRampToValueAtTime(f0 * 0.58, time + 0.065);
+          g.gain.setValueAtTime(idx === 0 ? 0.3 : 0.14, time);
+          g.gain.exponentialRampToValueAtTime(0.001, time + 0.095);
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start(time);
+          osc.stop(time + 0.11);
+        });
+      } else if (drumType === 'rim') {
+        // Aro / Cross-stick amadeirado
+        [920, 1680].forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, time);
+          g.gain.setValueAtTime(idx === 0 ? 0.28 : 0.16, time);
+          g.gain.exponentialRampToValueAtTime(0.001, time + 0.032);
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start(time);
+          osc.stop(time + 0.04);
+        });
+      } else if (drumType === 'tom' || drumType === 'floortom') {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        const f0 = drumType === 'floortom' ? 130 : 225;
+        osc.frequency.setValueAtTime(f0, time);
+        osc.frequency.exponentialRampToValueAtTime(f0 * 0.5, time + 0.14);
+        g.gain.setValueAtTime(0.46, time);
+        g.gain.exponentialRampToValueAtTime(0.001, time + 0.21);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(time);
+        osc.stop(time + 0.23);
+      } else if (drumType === 'crash') {
+        triggerMetallicShimmer(time, 0.65, 3400, 0.28, false);
+      } else if (drumType === 'openhat') {
+        triggerMetallicShimmer(time, 0.32, 6200, 0.22, false);
+      } else if (drumType === 'ride' || drumType === 'ridebell') {
+        triggerMetallicShimmer(time, 0.4, 4600, 0.2, drumType === 'ridebell');
+      } else {
+        // Chimbal fechado (hihat)
+        triggerMetallicShimmer(time, 0.052, 7400, 0.22, false);
+      }
+    }
+
+    function scheduleBeat(beatIdx, beatStartTime) {
+      const secPerBeat = 60.0 / state.bpm;
+      const isScore = state.viewMode === 'score' && state.score.measures.length > 0;
+      const mObj = isScore ? state.score.measures[scheduledMeasureIdx] : null;
+      const figId = mObj ? (mObj.figures[beatIdx] || 'quarter') : (state.beatFigures[beatIdx] || 'quarter');
+      const fig = FIGURE_MAP[figId] || FIGURE_MAP.quarter;
+
+      if (isScore && mObj && mObj.noteBuckets && mObj.noteBuckets[beatIdx] && mObj.noteBuckets[beatIdx].length) {
+        // Mantém o pulso do metrônomo rolando junto com a leitura da partitura
+        const isAccent = beatIdx === 0 && state.accentBeatOne;
+        playClick(beatStartTime, isAccent ? 'accent' : 'beat');
+
+        const beatNotes = mObj.noteBuckets[beatIdx];
+        beatNotes.forEach((n, nIdx) => {
+          const noteTime = beatStartTime + (n.offsetInBeat || 0) * secPerBeat;
+          visualQueue.push({
+            time: noteTime,
+            beatIdx,
+            eventIdx: nIdx,
+            offsetInBeat: n.offsetInBeat || 0,
+            rest: Boolean(n.rest),
+            measureIdx: scheduledMeasureIdx,
+            measureStartTime: beatIdx === 0 && nIdx === 0 ? beatStartTime : undefined
+          });
+          if (!n.rest && !n.isSustain && !n.tieStop) {
+            if (mObj.isPercussion || n.drumType) {
+              playDrumHit(n.drumType || 'snare', noteTime);
+            } else {
+              playScoreNote(n.midi, noteTime, (n.dur || 1) * secPerBeat);
+            }
+          }
+        });
+        visualQueue.sort((a, b) => a.time - b.time);
+        return;
+      }
+
+      fig.events.forEach((ev, evIdx) => {
+        const evTime = beatStartTime + ev.offset * secPerBeat;
+        visualQueue.push({
+          time: evTime,
+          beatIdx,
+          eventIdx: evIdx,
+          offsetInBeat: ev.offset || 0,
+          rest: ev.rest,
+          measureIdx: scheduledMeasureIdx,
+          measureStartTime: beatIdx === 0 && evIdx === 0 ? beatStartTime : undefined
+        });
+
+        if (ev.rest) return;
+
+        if (evIdx === 0) {
+          const isAccent = beatIdx === 0 && state.accentBeatOne;
+          playClick(evTime, isAccent ? 'accent' : 'beat');
+        } else if (state.playSubdivisions) {
+          playClick(evTime, ev.count === '&' ? 'sub-and' : 'sub');
+        }
+      });
+      visualQueue.sort((a, b) => a.time - b.time);
+    }
+
+    function scheduler() {
+      const lookahead = 0.12;
+      while (nextBeatTime < audioCtx.currentTime + lookahead) {
+        const secPerBeat = 60.0 / state.bpm;
+        const isScore = state.viewMode === 'score' && state.score.measures.length > 0;
+        const beatsInMeasure = (isScore && state.score.measures[scheduledMeasureIdx])
+          ? state.score.measures[scheduledMeasureIdx].beats
+          : state.beatsPerMeasure;
+
+        scheduleBeat(currentBeatIdx, nextBeatTime);
+        nextBeatTime += secPerBeat;
+        currentBeatIdx = (currentBeatIdx + 1) % beatsInMeasure;
+
+        if (currentBeatIdx === 0) {
+          if (isScore && !state.score.loopMeasure) {
+            scheduledMeasureIdx = (scheduledMeasureIdx + 1) % state.score.measures.length;
+          }
+          if (state.progressive.enabled) {
+            state.progressive.measureCounter += 1;
+            if (state.progressive.measureCounter >= state.progressive.everyMeasures) {
+              state.progressive.measureCounter = 0;
+              if (state.bpm < state.progressive.maxBpm) {
+                state.bpm = Math.min(state.progressive.maxBpm, state.bpm + state.progressive.stepBpm);
+                updateBPMUI();
+              }
+            }
+          }
+        }
+      }
+    }
+
+    function startMetronome() {
+      ensureAudio();
+      state.isPlaying = true;
+      currentBeatIdx = 0;
+      scheduledMeasureIdx = state.score.currentMeasureIdx || 0;
+      state.activeBeat = 0;
+      state.activeEvent = 0;
+      state.progressive.measureCounter = 0;
+      visualQueue.length = 0;
+      nextBeatTime = audioCtx.currentTime + 0.04;
+      measureStartTime = nextBeatTime;
+      scheduler();
+      schedulerTimer = setInterval(scheduler, 25);
+      updatePlayUI();
+      renderBeatsGrid();
+      if (state.viewMode === 'score') renderScoreStage(0);
+      requestAnimationFrame(visualLoop);
+    }
+
+    function stopMetronome() {
+      state.isPlaying = false;
+      clearInterval(schedulerTimer);
+      schedulerTimer = null;
+      visualQueue.length = 0;
+      state.activeBeat = -1;
+      state.activeEvent = -1;
+      document.getElementById('measure-progress').style.width = '0%';
+      document.getElementById('status-readout').textContent = 'Parado';
+      document.querySelectorAll('[data-sub-badge]').forEach(el => {
+        el.style.transform = '';
+        el.style.boxShadow = '';
+      });
+      updatePlayUI();
+      renderBeatsGrid();
+      renderCentralStage();
+      if (state.viewMode === 'fingers') renderFingersStage(-1);
+    }
+
+    function renderCentralStage() {
+      const el = document.getElementById('central-live-stage');
+      if (!el) return;
+
+      const beatIdx = state.isPlaying && state.activeBeat >= 0
+        ? state.activeBeat
+        : (state.editMode === 'per-beat' ? state.selectedBeatIndex : 0);
+      const figId = state.beatFigures[beatIdx] || 'quarter';
+      const fig = FIGURE_MAP[figId];
+      const beatColor = BEAT_COLORS[beatIdx % BEAT_COLORS.length];
+      const activeEvIdx = state.isPlaying && state.activeBeat === beatIdx ? state.activeEvent : -1;
+
+      el.style.backgroundColor = beatColor.hex;
+      el.style.color = beatColor.textHex;
+
+      const syllablesHtml = fig.events.map((ev, evIdx) => {
+        const isEvActive = activeEvIdx === evIdx;
+        const evColor = getEventColor(ev, beatColor);
+        const bgStyle = isEvActive
+          ? `background-color:${evColor.hex}; color:${evColor.textHex}; box-shadow:0 0 0 3px rgba(255,255,255,0.85); transform:scale(1.12);`
+          : `background-color:rgba(255,255,255,0.88); color:#111827; border-bottom:3px solid ${evColor.hex};`;
+        return `<span style="${bgStyle}" class="px-3 py-1 rounded-lg text-sm sm:text-base font-mono font-bold transition">${formatSyllable(ev, beatIdx + 1)}</span>`;
+      }).join('');
+
+      const beatIndicatorsHtml = Array.from({ length: state.beatsPerMeasure }, (_, idx) => {
+        const c = BEAT_COLORS[idx % BEAT_COLORS.length];
+        const isCurrent = idx === beatIdx;
+        return `
+          <button type="button" data-stage-beat="${idx}"
+            class="px-2.5 py-1 rounded-full text-xs font-mono font-bold transition cursor-pointer ${
+              isCurrent
+                ? 'bg-white text-slate-900 shadow-sm scale-105'
+                : 'bg-black/20 hover:bg-black/30'
+            }"
+            style="${isCurrent ? `border: 2px solid ${c.hex};` : ''}">
+            T${idx + 1}
+          </button>`;
+      }).join('');
+
+      el.innerHTML = `
+        <div class="w-full flex items-center justify-between gap-2 text-xs font-semibold">
+          <span class="px-2.5 py-0.5 rounded-full bg-black/20">
+            Tempo ${beatIdx + 1}${beatIdx === 0 ? ' • Forte' : ''} / ${state.beatsPerMeasure}
+          </span>
+          <span class="text-[11px] opacity-85">${state.isPlaying ? '⏸ Toque para pausar' : '▶ Toque para iniciar'}</span>
+        </div>
+
+        <div class="flex flex-col items-center justify-center gap-2 py-0.5">
+          <div class="w-52 sm:w-64">
+            ${renderFigureSVG(figId, activeEvIdx, false, { hex: '#FFFFFF' })}
+          </div>
+          <div class="flex items-center justify-center gap-2 flex-wrap">
+            ${syllablesHtml}
+          </div>
+        </div>
+
+        <div class="w-full flex items-center justify-center gap-1.5 pt-1 border-t border-white/20">
+          ${beatIndicatorsHtml}
+        </div>
+      `;
+
+      el.querySelectorAll('[data-stage-beat]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const idx = Number(btn.getAttribute('data-stage-beat'));
+          state.editMode = 'per-beat';
+          state.selectedBeatIndex = idx;
+          state.guideFigureId = state.beatFigures[idx];
+          updateEditModeUI();
+          renderBeatsGrid();
+          renderCentralStage();
+          renderGuide();
+        });
+      });
+    }
+
+    let lastFingerSlot = -1;
+
+    function visualLoop() {
+      if (!state.isPlaying || !audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      let changed = false;
+
+      while (visualQueue.length > 0 && visualQueue[0].time <= now + 0.015) {
+        const item = visualQueue.shift();
+        if (item.measureStartTime !== undefined) {
+          measureStartTime = item.measureStartTime;
+        }
+        if (state.viewMode === 'score' && item.measureIdx !== undefined && item.measureIdx !== state.score.currentMeasureIdx) {
+          applyScoreMeasure(item.measureIdx, false);
+        }
+        state.activeBeat = item.beatIdx;
+        state.activeEvent = item.eventIdx;
+        state.activeOffset = item.offsetInBeat !== undefined ? item.offsetInBeat : -1;
+        changed = true;
+      }
+
+      const secPerBeat = 60.0 / state.bpm;
+      const measureDur = secPerBeat * state.beatsPerMeasure;
+      let currentFingerSlot = -1;
+      if (measureDur > 0 && now >= measureStartTime) {
+        const elapsed = (now - measureStartTime) % measureDur;
+        const pct = Math.min(100, Math.max(0, (elapsed / measureDur) * 100));
+        document.getElementById('measure-progress').style.width = pct.toFixed(1) + '%';
+
+        const beatProgress = (elapsed / secPerBeat) % 1;
+        const activeFigId = state.activeBeat >= 0 ? state.beatFigures[state.activeBeat] : 'quarter';
+        const isTernaryFeel = state.isCompoundMeter || activeFigId === 'triplet';
+        const totalSlots = isTernaryFeel ? 3 : 4;
+        currentFingerSlot = Math.min(totalSlots - 1, Math.floor(beatProgress * totalSlots));
+
+        if (state.viewMode === 'score') {
+          const needle = document.getElementById('score-playhead-needle');
+          const cap = document.getElementById('score-playhead-cap');
+          if (needle) {
+            const x0 = Number(needle.getAttribute('data-x0'));
+            const colW = Number(needle.getAttribute('data-colw'));
+            if (Number.isFinite(x0) && Number.isFinite(colW)) {
+              const nx = (x0 + beatProgress * colW).toFixed(1);
+              needle.setAttribute('x1', nx);
+              needle.setAttribute('x2', nx);
+              if (cap) cap.setAttribute('cx', nx);
+            }
+          }
+        }
+      }
+
+      if (changed) {
+        lastFingerSlot = currentFingerSlot;
+        renderBeatsGrid();
+        renderCentralStage();
+        if (state.viewMode === 'fingers') {
+          renderFingersStage(currentFingerSlot);
+        } else if (state.viewMode === 'score') {
+          renderScoreStage(currentFingerSlot);
+        }
+        const fig = FIGURE_MAP[state.beatFigures[state.activeBeat]] || FIGURE_MAP.quarter;
+        const ev = fig.events[state.activeEvent];
+        const beatColor = BEAT_COLORS[state.activeBeat % BEAT_COLORS.length];
+        const evColor = getEventColor(ev, beatColor);
+        const sylText = ev ? formatSyllable(ev, state.activeBeat + 1) : (state.activeBeat + 1);
+
+        document.getElementById('status-readout').innerHTML =
+          `Tempo ${state.activeBeat + 1}/${state.beatsPerMeasure} • ` +
+          `<span class="px-1.5 py-0.5 rounded font-bold" style="background-color:${evColor.hex};color:${evColor.textHex};">${sylText}</span>`;
+
+        document.querySelectorAll('[data-sub-badge]').forEach(el => {
+          const key = el.getAttribute('data-sub-badge');
+          if (ev && ev.count === key && !ev.rest) {
+            el.style.transform = 'scale(1.2)';
+            el.style.boxShadow = `0 0 0 2px ${evColor.hex}55`;
+          } else {
+            el.style.transform = '';
+            el.style.boxShadow = '';
+          }
+        });
+
+        const progressEl = document.getElementById('measure-progress');
+        progressEl.style.backgroundColor = evColor.hex;
+        progressEl.style.boxShadow = `0 0 8px ${evColor.hex}66`;
+      } else if (state.viewMode === 'fingers' && currentFingerSlot !== lastFingerSlot && currentFingerSlot >= 0) {
+        lastFingerSlot = currentFingerSlot;
+        renderFingersStage(currentFingerSlot);
+      } else if (state.viewMode === 'score' && currentFingerSlot !== lastFingerSlot && currentFingerSlot >= 0) {
+        lastFingerSlot = currentFingerSlot;
+        renderScoreStage(currentFingerSlot);
+      }
+
+      requestAnimationFrame(visualLoop);
+    }
+
+    function getTempoName(bpm) {
+      if (bpm < 45) return 'Largo';
+      if (bpm < 60) return 'Lento';
+      if (bpm < 76) return 'Adagio';
+      if (bpm < 108) return 'Andante / Moderato';
+      if (bpm < 120) return 'Allegretto';
+      if (bpm < 156) return 'Allegro';
+      if (bpm < 176) return 'Vivace';
+      return 'Presto';
+    }
+
+    function formatSyllable(ev, beatNum) {
+      const raw = state.syllableMode === 'count' ? ev.count : ev.solfege;
+      return raw.replace('{B}', String(beatNum));
+    }
+
+    function renderBeatsGrid() {
+      const grid = document.getElementById('beats-grid');
+      grid.className = 'grid gap-2 overflow-x-auto pb-1';
+      grid.style.gridTemplateColumns = `repeat(${state.beatsPerMeasure}, minmax(68px, 1fr))`;
+
+      grid.innerHTML = Array.from({ length: state.beatsPerMeasure }, (_, idx) => {
+        const figId = state.beatFigures[idx] || 'quarter';
+        const fig = FIGURE_MAP[figId];
+        const color = BEAT_COLORS[idx % BEAT_COLORS.length];
+        const isCurrentBeat = state.isPlaying && state.activeBeat === idx;
+        const isSelected = state.editMode === 'per-beat' && state.selectedBeatIndex === idx;
+        const activeEv = isCurrentBeat ? state.activeEvent : -1;
+
+        const borderClass = isSelected && !isCurrentBeat ? 'border-dashed' : '';
+        const cardStyle = isCurrentBeat
+          ? `border-color: ${color.hex}; border-top: 3px solid ${color.hex}; box-shadow: 0 0 0 2px ${color.hex}33; background-color: ${color.hex}14;`
+          : isSelected
+            ? `border-color: ${color.hex}; border-top: 3px solid ${color.hex};`
+            : `border-top: 3px solid ${color.hex};`;
+
+        const syllablesHtml = fig.events.map((ev, evIdx) => {
+          const isEvActive = isCurrentBeat && state.activeEvent === evIdx;
+          const evColor = getEventColor(ev, color);
+          const sylClass = isEvActive
+            ? 'font-bold scale-105'
+            : ev.rest
+              ? 'text-[var(--muted-foreground)] opacity-75'
+              : 'text-[var(--foreground)] bg-[var(--secondary)]';
+          const sylStyle = isEvActive
+            ? `style="background-color: ${evColor.hex}; color: ${evColor.textHex};"`
+            : !ev.rest
+              ? `style="border-bottom: 2px solid ${evColor.hex};"`
+              : '';
+          return `<span ${sylStyle} class="px-1 py-0.5 rounded text-[11px] font-mono transition ${sylClass}">${formatSyllable(ev, idx + 1)}</span>`;
+        }).join('');
+
+        return `
+          <div data-beat-card="${idx}" style="${cardStyle}"
+            class="min-w-0 rounded-lg border border-[var(--card-border)] bg-[var(--background)]/70 p-2 flex flex-col justify-between gap-1.5 transition cursor-pointer ${borderClass}">
+            <div class="flex items-center justify-between gap-1 text-[11px]">
+              <span class="inline-flex items-center gap-1 font-semibold truncate">
+                <span class="w-2 h-2 rounded-full inline-block shrink-0" style="background-color: ${color.hex};"></span>
+                <span>T${idx + 1}${idx === 0 ? ' • Forte' : ''}</span>
+              </span>
+            </div>
+
+            <div class="flex items-center justify-center">
+              ${renderFigureSVG(figId, activeEv, true, color)}
+            </div>
+
+            <div class="flex items-center justify-center gap-1 flex-wrap pt-1 border-t border-[var(--card-border)]">
+              ${syllablesHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-beat-card]').forEach(el => {
+        el.addEventListener('click', () => {
+          const idx = Number(el.getAttribute('data-beat-card'));
+          state.editMode = 'per-beat';
+          state.selectedBeatIndex = idx;
+          state.guideFigureId = state.beatFigures[idx];
+          updateEditModeUI();
+          renderBeatsGrid();
+          renderGuide();
+        });
+      });
+
+      if (state.viewMode === 'fingers') {
+        renderFingersStage();
+      }
+    }
+
+    function renderFingersStage(sweepSlot = -1) {
+      const stage = document.getElementById('fingers-stage');
+      if (!stage) return;
+
+      const beatIdx = state.isPlaying && state.activeBeat >= 0
+        ? state.activeBeat
+        : (state.editMode === 'per-beat' ? state.selectedBeatIndex : 0);
+      const figId = state.beatFigures[beatIdx] || 'sixteenths';
+      const fig = FIGURE_MAP[figId];
+      const beatColor = BEAT_COLORS[beatIdx % BEAT_COLORS.length];
+      const activeEvIdx = state.isPlaying && state.activeBeat === beatIdx ? state.activeEvent : -1;
+
+      const fingerSlots = [
+        { key: 'head', defaultLabel: String(beatIdx + 1), cx: 118, tipY: 36,  baseY: 160, wTop: 32, wBase: 40, angle: -6, labelY: 72 },
+        { key: 'e',    defaultLabel: 'e',                 cx: 168, tipY: 14,  baseY: 154, wTop: 34, wBase: 42, angle: -2, labelY: 52 },
+        { key: '&',    defaultLabel: '&',                 cx: 218, tipY: 26,  baseY: 156, wTop: 34, wBase: 42, angle: 2,  labelY: 64 },
+        { key: 'a',    defaultLabel: 'a',                 cx: 266, tipY: 56,  baseY: 166, wTop: 30, wBase: 38, angle: 7,  labelY: 90 }
+      ];
+
+      const isTernaryFeel = state.isCompoundMeter || figId === 'triplet';
+
+      const slotMatch = fingerSlots.map(slot => {
+        const idx = fig.events.findIndex((ev, i) => {
+          if (ev.rest) return false;
+          if (slot.key === 'head') return i === 0;
+          return ev.count === slot.key;
+        });
+        return idx >= 0 ? { ev: fig.events[idx], evIdx: idx } : null;
+      });
+
+      const fingersSvgParts = fingerSlots.map((slot, sIdx) => {
+        const match = slotMatch[sIdx];
+        const isUsed = Boolean(match);
+        const isStruckNow = isUsed && activeEvIdx === match.evIdx && (sweepSlot < 0 || sweepSlot === sIdx || (isTernaryFeel && sIdx === 2 && sweepSlot === 2));
+        const isSweepingSilent = state.isPlaying && !isStruckNow && sweepSlot === sIdx;
+        const label = isUsed ? formatSyllable(match.ev, beatIdx + 1) : slot.defaultLabel;
+
+        const xLBase = slot.cx - slot.wBase / 2;
+        const xRBase = slot.cx + slot.wBase / 2;
+        const xLTop = slot.cx - slot.wTop / 2;
+        const xRTop = slot.cx + slot.wTop / 2;
+        const tipArcY = slot.tipY + 14;
+
+        const pathD = `M ${xLBase} ${slot.baseY}
+          Q ${xLBase - 1} ${(slot.baseY + tipArcY) / 2} ${xLTop} ${tipArcY}
+          A ${slot.wTop / 2} ${slot.wTop / 2} 0 0 1 ${xRTop} ${tipArcY}
+          Q ${xRBase + 1} ${(slot.baseY + tipArcY) / 2} ${xRBase} ${slot.baseY} Z`;
+
+        const fill = isStruckNow
+          ? '#334155'
+          : isSweepingSilent
+            ? '#94A3B8'
+            : isUsed
+              ? '#E2E8F0'
+              : '#F1F5F9';
+        const stroke = isStruckNow ? '#1E293B' : isSweepingSilent ? '#475569' : '#64748B';
+        const opacity = (isUsed || isSweepingSilent) ? '1' : '0.45';
+        const textFill = (isStruckNow || isSweepingSilent) ? '#FFFFFF' : '#334155';
+        const liftY = isStruckNow ? -6 : isSweepingSilent ? -3 : 0;
+        const halo = isStruckNow
+          ? `<circle cx="${slot.cx}" cy="${tipArcY}" r="20" fill="none" stroke="#475569" stroke-width="2.5" opacity="0.45" />`
+          : isSweepingSilent
+            ? `<circle cx="${slot.cx}" cy="${tipArcY}" r="18" fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.7" />`
+            : '';
+
+        return `
+          <g opacity="${opacity}" transform="translate(0, ${liftY}) rotate(${slot.angle} ${slot.cx} ${slot.baseY})" style="transition: transform 80ms ease-out;">
+            ${halo}
+            <path d="${pathD}" fill="${fill}" stroke="${stroke}" stroke-width="${isStruckNow ? 2.6 : 2}" stroke-linejoin="round" />
+            <text x="${slot.cx}" y="${slot.labelY}" text-anchor="middle" font-size="16" font-weight="800"
+              font-family="monospace" fill="${textFill}">${label}</text>
+          </g>`;
+      }).join('');
+
+      const handSvg = `
+        <svg viewBox="76 0 232 292" class="w-full max-w-[330px] h-full max-h-[268px] select-none overflow-visible">
+          <!-- Pulso -->
+          <path d="M 146 232 L 140 286 Q 192 292 244 286 L 238 232 Z"
+            fill="#E2E8F0" stroke="#64748B" stroke-width="2" stroke-linejoin="round" />
+          <!-- Os 4 dedos levantados atrás da palma -->
+          ${fingersSvgParts}
+          <!-- Palma da mão (sem polegar para fora) -->
+          <path d="M 100 156
+                   Q 94 198 122 226
+                   Q 148 244 192 244
+                   Q 236 244 264 224
+                   Q 288 202 284 162
+                   Q 274 146 254 144
+                   Q 212 138 164 140
+                   Q 120 142 100 156 Z"
+            fill="#E2E8F0" stroke="#64748B" stroke-width="2" stroke-linejoin="round" />
+          <!-- Linhas sutis da palma -->
+          <path d="M 130 166 Q 186 154 246 158" fill="none" stroke="#94A3B8" stroke-width="1.6" stroke-linecap="round" />
+          <path d="M 136 186 Q 158 204 168 224" fill="none" stroke="#94A3B8" stroke-width="1.6" stroke-linecap="round" />
+          <!-- Polegar dobrado na palma da mão (gesto de 4 dedos) -->
+          <path d="M 278 198
+                   Q 260 176 226 170
+                   L 168 164
+                   Q 146 164 144 180
+                   Q 144 196 168 200
+                   L 228 212
+                   Q 256 218 274 214 Z"
+            fill="#CBD5E1" stroke="#475569" stroke-width="2" stroke-linejoin="round" />
+          <!-- Dobra da articulação e contorno da ponta do polegar -->
+          <path d="M 208 176 Q 204 190 208 204" fill="none" stroke="#64748B" stroke-width="1.6" stroke-linecap="round" />
+          <path d="M 156 173 Q 152 182 158 190" fill="none" stroke="#94A3B8" stroke-width="1.4" stroke-linecap="round" />
+        </svg>
+      `;
+
+      stage.innerHTML = `
+        <div class="h-full flex items-center justify-center p-2 rounded-2xl border border-[var(--card-border)] bg-[var(--background)]/65">
+          ${handSvg}
+        </div>
+      `;
+    }
+
+    function classifyBeatEvents(events, isCompound) {
+      if (!events.length) return isCompound ? 'dotted_quarter_rest' : 'quarter_rest';
+      const allRest = events.every(e => e.rest);
+      if (allRest) return isCompound ? 'dotted_quarter_rest' : 'quarter_rest';
+
+      if (isCompound) {
+        if (events.length === 1) return 'dotted_quarter';
+        if (events.length === 3) return 'compound_eighths';
+        if (events.length === 2) {
+          return events[0].dur > events[1].dur ? 'quarter_eighth' : 'eighth_quarter';
+        }
+        if (events.length >= 6) return 'six_sixteenths';
+        return 'compound_eighths';
+      }
+
+      if (events.length === 1) return 'quarter';
+      if (events.length === 2) {
+        if (events[0].rest) return 'offbeat';
+        if (Math.abs(events[0].dur - 0.75) < 0.1) return 'dotted_eighth_sixteenth';
+        return 'eighths';
+      }
+      if (events.length === 3) {
+        if (Math.abs(events[0].dur - 1 / 3) < 0.06) return 'triplet';
+        if (Math.abs(events[0].dur - 0.5) < 0.08) return 'eighth_two_sixteenths';
+        if (Math.abs(events[1].dur - 0.5) < 0.08) return 'syncopation';
+        return 'two_sixteenths_eighth';
+      }
+      if (events.length >= 4) return 'sixteenths';
+      return 'quarter';
+    }
+
+    function findZipEntries(buf) {
+      const view = new DataView(buf);
+      const bytes = new Uint8Array(buf);
+      let eocdOffset = -1;
+      for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+        if (view.getUint32(i, true) === 0x06054b50) {
+          eocdOffset = i;
+          break;
+        }
+      }
+      if (eocdOffset < 0) return [];
+      const cdOffset = view.getUint32(eocdOffset + 16, true);
+      const totalEntries = view.getUint16(eocdOffset + 10, true);
+      const decoder = new TextDecoder('utf-8');
+      const entries = [];
+      let pos = cdOffset;
+      for (let idx = 0; idx < totalEntries && pos + 46 <= bytes.length; idx++) {
+        if (view.getUint32(pos, true) !== 0x02014b50) break;
+        const method = view.getUint16(pos + 10, true);
+        const compSize = view.getUint32(pos + 20, true);
+        const nameLen = view.getUint16(pos + 28, true);
+        const extraLen = view.getUint16(pos + 30, true);
+        const commentLen = view.getUint16(pos + 32, true);
+        const localHeaderOffset = view.getUint32(pos + 42, true);
+        const name = decoder.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+        entries.push({ name, method, compSize, localHeaderOffset });
+        pos += 46 + nameLen + extraLen + commentLen;
+      }
+      return entries;
+    }
+
+    async function readZipEntryText(buf, entry) {
+      const view = new DataView(buf);
+      const bytes = new Uint8Array(buf);
+      const off = entry.localHeaderOffset;
+      if (off + 30 > bytes.length || view.getUint32(off, true) !== 0x04034b50) {
+        throw new Error('Cabeçalho ZIP inválido');
+      }
+      const nameLen = view.getUint16(off + 26, true);
+      const extraLen = view.getUint16(off + 28, true);
+      const dataStart = off + 30 + nameLen + extraLen;
+      const compressed = bytes.subarray(dataStart, dataStart + entry.compSize);
+      if (entry.method === 0) {
+        return new TextDecoder('utf-8').decode(compressed);
+      }
+      if (entry.method === 8) {
+        if (typeof DecompressionStream === 'undefined') {
+          throw new Error('Navegador sem suporte a descompressão .mxl');
+        }
+        const ds = new DecompressionStream('deflate-raw');
+        const stream = new Blob([compressed]).stream().pipeThrough(ds);
+        return await new Response(stream).text();
+      }
+      throw new Error(`Método ZIP não suportado (${entry.method})`);
+    }
+
+    async function extractXmlFromMxl(arrayBuffer) {
+      const entries = findZipEntries(arrayBuffer);
+      if (!entries.length) return null;
+      let targetPath = null;
+      const containerEntry = entries.find(e => e.name.toLowerCase() === 'meta-inf/container.xml');
+      if (containerEntry) {
+        const containerXml = await readZipEntryText(arrayBuffer, containerEntry);
+        const cDoc = new DOMParser().parseFromString(containerXml, 'application/xml');
+        const rootfile = cDoc.getElementsByTagName('rootfile')[0];
+        if (rootfile) targetPath = rootfile.getAttribute('full-path');
+      }
+      const targetEntry = (targetPath && entries.find(e => e.name === targetPath))
+        || entries.find(e => !e.name.toLowerCase().startsWith('meta-inf/') && /\.(musicxml|xml)$/i.test(e.name));
+      if (!targetEntry) return null;
+      return await readZipEntryText(arrayBuffer, targetEntry);
+    }
+
+    function firstByLocalName(root, localName) {
+      if (!root) return null;
+      const els = root.getElementsByTagName('*');
+      for (let i = 0; i < els.length; i++) {
+        if (els[i].localName === localName) return els[i];
+      }
+      return null;
+    }
+
+    function directChildrenByLocalName(root, localName) {
+      if (!root) return [];
+      return Array.from(root.children).filter(el => el.localName === localName);
+    }
+
+    function parseMusicXML(xmlText, customTitle = 'Partitura MusicXML') {
+      const cleanXml = String(xmlText || '').replace(/^\uFEFF/, '').trim();
+      if (!cleanXml) {
+        return { error: 'O arquivo selecionado está vazio.' };
+      }
+      if (cleanXml.startsWith('%PDF')) {
+        return { error: 'Arquivo PDF detectado. Exporte sua partitura como MusicXML (.musicxml, .xml ou .mxl) para abrir aqui.' };
+      }
+      const doc = new DOMParser().parseFromString(cleanXml, 'application/xml');
+      if (doc.getElementsByTagName('parsererror').length > 0) {
+        return { error: 'Não foi possível ler o XML. Verifique se o arquivo é um MusicXML válido (.musicxml, .xml ou .mxl).' };
+      }
+
+      // Suporta score-partwise (part > measure) e score-timewise (measure > part)
+      let measureContexts = [];
+      const parts = Array.from(doc.getElementsByTagName('*')).filter(el => el.localName === 'part' && directChildrenByLocalName(el, 'measure').length > 0);
+      let partWithMeasures = parts[0] || null;
+      if (parts.length > 1) {
+        const scorePartEls = Array.from(doc.getElementsByTagName('*')).filter(el => el.localName === 'score-part');
+        const percPart = parts.find(p => {
+          const pid = p.getAttribute('id') || '';
+          const sp = scorePartEls.find(s => s.getAttribute('id') === pid);
+          const hasPercClef = Array.from(p.getElementsByTagName('*')).some(el => el.localName === 'sign' && el.textContent.trim().toLowerCase() === 'percussion');
+          const hasUnpitched = Array.from(p.getElementsByTagName('*')).some(el => el.localName === 'unpitched');
+          const hasDrumName = sp && /\b(drum|drums|bateria|percussion|percussão|kit)\b/i.test(sp.textContent);
+          return hasPercClef || hasUnpitched || hasDrumName;
+        });
+        partWithMeasures = percPart || parts.find(p => Array.from(p.getElementsByTagName('*')).some(el => el.localName === 'note' && !firstByLocalName(el, 'rest'))) || parts[0];
+      }
+      if (partWithMeasures) {
+        measureContexts = directChildrenByLocalName(partWithMeasures, 'measure').map(m => ({ mEl: m, contentEl: m }));
+      } else {
+        const allMeasures = Array.from(doc.getElementsByTagName('*')).filter(el => el.localName === 'measure');
+        measureContexts = allMeasures.map(m => {
+          const innerPart = directChildrenByLocalName(m, 'part')[0];
+          return { mEl: m, contentEl: innerPart || m };
+        });
+      }
+
+      if (!measureContexts.length) {
+        return { error: 'Nenhum compasso MusicXML (<measure>) encontrado neste arquivo.' };
+      }
+
+      let divisions = 1;
+      let beats = 4;
+      let beatType = 4;
+      let clefSign = 'G';
+      let clefLine = 2;
+      const DIATONIC = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
+      const parsedMeasures = [];
+
+      // Detecta se a parte é de bateria/percussão pelo cabeçalho, instrumentos ou canal MIDI 10
+      const scorePartEl = partWithMeasures ? doc.getElementById(partWithMeasures.getAttribute('id') || '') : null;
+      const partMetaText = (scorePartEl ? scorePartEl.textContent : '') + ' ' +
+        Array.from(doc.getElementsByTagName('*')).filter(el => el.localName === 'part-name' || el.localName === 'instrument-name').map(el => el.textContent).join(' ');
+      let isPartPercussion = /\b(drum|drums|bateria|percussion|percussão|kit|snare|kick|cymbal)\b/i.test(partMetaText);
+      const midiChEl = Array.from(doc.getElementsByTagName('*')).find(el => el.localName === 'midi-channel' && Number(el.textContent) === 10);
+      if (midiChEl) isPartPercussion = true;
+
+      // Mapeia IDs de instrumentos -> peça da bateria (MusicXML midi-unpitched é 1-based: GM MIDI + 1)
+      const instDrumMap = {};
+      const mapMidiToDrum = (midiUnpitched, nameStr = '') => {
+        const nm = nameStr.toLowerCase();
+        if (/kick|bass drum|bumbo/.test(nm)) return 'kick';
+        if (/side stick|cross.?stick|rim|aro/.test(nm)) return 'rim';
+        if (/snare|caixa/.test(nm)) return 'snare';
+        if (/open.*hat/.test(nm)) return 'openhat';
+        if (/closed.*hat|pedal.*hat|hi-hat|hihat|chimbal/.test(nm)) return 'hihat';
+        if (/crash|splash|china/.test(nm)) return 'crash';
+        if (/ride.*bell|cúpula/.test(nm)) return 'ridebell';
+        if (/ride|condu/.test(nm)) return 'ride';
+        if (/floor|surdo/.test(nm)) return 'floortom';
+        if (/tom/.test(nm)) return 'tom';
+
+        const gm = midiUnpitched > 0 ? midiUnpitched - 1 : 0;
+        if (gm === 35 || gm === 36) return 'kick';
+        if (gm === 37) return 'rim';
+        if (gm === 38 || gm === 40) return 'snare';
+        if (gm === 42 || gm === 44) return 'hihat';
+        if (gm === 46) return 'openhat';
+        if (gm === 49 || gm === 52 || gm === 55 || gm === 57) return 'crash';
+        if (gm === 53) return 'ridebell';
+        if (gm === 51 || gm === 59) return 'ride';
+        if (gm === 41 || gm === 43) return 'floortom';
+        if (gm >= 45 && gm <= 50) return 'tom';
+        return '';
+      };
+
+      Array.from(doc.getElementsByTagName('*')).forEach(el => {
+        if (el.localName === 'score-instrument') {
+          const id = el.getAttribute('id');
+          const nm = firstByLocalName(el, 'instrument-name')?.textContent || '';
+          if (id) instDrumMap[id] = mapMidiToDrum(0, nm);
+        } else if (el.localName === 'midi-instrument') {
+          const id = el.getAttribute('id');
+          const unp = Number(firstByLocalName(el, 'midi-unpitched')?.textContent || 0);
+          if (id && unp) instDrumMap[id] = instDrumMap[id] || mapMidiToDrum(unp, '') || '';
+        }
+      });
+
+      const getBottomLineDiatonic = () => {
+        if (clefSign.toLowerCase() === 'percussion') return 30; // Percussão sempre usa E4 na linha inferior
+        if (clefSign === 'F') return 18 + (4 - clefLine) * 2; // F4 -> G2 (18)
+        if (clefSign === 'C') return 24 + (3 - clefLine) * 2; // C3 -> F3 (24)
+        return 30 + (2 - clefLine) * 2; // G2 -> E4 (30)
+      };
+
+      measureContexts.forEach(({ contentEl }, mIdx) => {
+        const attrEl = firstByLocalName(contentEl, 'attributes');
+        const divEl = firstByLocalName(attrEl || contentEl, 'divisions');
+        if (divEl) divisions = Math.max(1, Number(divEl.textContent) || 1);
+
+        const timeEl = firstByLocalName(attrEl || contentEl, 'time');
+        const beatsEl = firstByLocalName(timeEl, 'beats');
+        const typeEl = firstByLocalName(timeEl, 'beat-type');
+        if (beatsEl) beats = Math.max(1, Number(beatsEl.textContent) || 4);
+        if (typeEl) beatType = Math.max(1, Number(typeEl.textContent) || 4);
+
+        const clefEl = firstByLocalName(attrEl || contentEl, 'clef');
+        const signEl = firstByLocalName(clefEl, 'sign');
+        const lineEl = firstByLocalName(clefEl, 'line');
+        if (signEl && signEl.textContent) clefSign = signEl.textContent.trim();
+        if (lineEl && lineEl.textContent) clefLine = Math.max(1, Number(lineEl.textContent) || 2);
+
+        let measureHasUnpitched = false;
+        const isCompound = beatType === 8 && beats >= 6 && beats % 3 === 0;
+        const beatCount = isCompound ? beats / 3 : beats;
+        const qPerBeat = isCompound ? 1.5 : (4 / beatType);
+
+        const buckets = Array.from({ length: beatCount }, () => []);
+        let cursorBeats = 0;
+        let lastNoteStartBeats = 0;
+
+        Array.from(contentEl.children).forEach(child => {
+          const tag = child.localName;
+          if (tag === 'backup' || tag === 'forward') {
+            const durRaw = Number(firstByLocalName(child, 'duration')?.textContent || 0);
+            const durBeats = (durRaw / divisions) / qPerBeat;
+            cursorBeats = tag === 'backup' ? Math.max(0, cursorBeats - durBeats) : cursorBeats + durBeats;
+            return;
+          }
+          if (tag !== 'note') return;
+          if (firstByLocalName(child, 'grace')) return;
+          if (child.getAttribute('print-object') === 'no') return;
+          const isChord = Boolean(firstByLocalName(child, 'chord'));
+          const durEl = firstByLocalName(child, 'duration');
+          const durRaw = durEl ? Math.max(0, Number(durEl.textContent) || 0) : divisions;
+          const durBeats = (durRaw / divisions) / qPerBeat;
+          const isRest = Boolean(firstByLocalName(child, 'rest'));
+          const voice = firstByLocalName(child, 'voice')?.textContent?.trim() || '1';
+          const noteType = (firstByLocalName(child, 'type')?.textContent || '').trim().toLowerCase();
+          const dots = directChildrenByLocalName(child, 'dot').length;
+          const beamTag = (firstByLocalName(child, 'beam')?.textContent || '').trim().toLowerCase();
+          const noteStartBeats = isChord ? lastNoteStartBeats : cursorBeats;
+          if (!isChord) lastNoteStartBeats = cursorBeats;
+
+          let staffStep = 4;
+          let pitchName = '';
+          let alter = 0;
+          let midi = 69;
+          let drumType = '';
+          const SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+          const tieEls = Array.from(child.getElementsByTagName('*')).filter(el => el.localName === 'tie');
+          const tieStop = tieEls.some(el => el.getAttribute('type') === 'stop');
+          let notehead = (firstByLocalName(child, 'notehead')?.textContent || '').trim().toLowerCase();
+          if (notehead === 'cross' || notehead === 'x') notehead = 'x';
+          else if (notehead === 'x-circle' || notehead === 'circled') notehead = 'circle-x';
+          else if (notehead === 'slashed') notehead = 'slash';
+          else if (notehead === 'inverted triangle') notehead = 'triangle';
+          else if (notehead === 'normal') notehead = '';
+
+          const unpitchedEl = firstByLocalName(child, 'unpitched');
+          if (unpitchedEl) measureHasUnpitched = true;
+
+          const instEl = firstByLocalName(child, 'instrument');
+          const instId = instEl ? instEl.getAttribute('id') : '';
+          if (instId && instDrumMap[instId]) drumType = instDrumMap[instId];
+
+          const pitchEl = firstByLocalName(child, 'pitch') || unpitchedEl;
+          if (pitchEl && !isRest) {
+            const stepStr = (firstByLocalName(pitchEl, 'step') || firstByLocalName(pitchEl, 'display-step'))?.textContent?.trim()?.toUpperCase();
+            const octVal = Number((firstByLocalName(pitchEl, 'octave') || firstByLocalName(pitchEl, 'display-octave'))?.textContent);
+            const alterVal = Number(firstByLocalName(pitchEl, 'alter')?.textContent || 0);
+            if (stepStr && DIATONIC[stepStr] !== undefined && Number.isFinite(octVal)) {
+              staffStep = (octVal * 7 + DIATONIC[stepStr]) - getBottomLineDiatonic();
+              alter = alterVal;
+              midi = (octVal + 1) * 12 + (SEMITONE[stepStr] || 0) + alterVal;
+              const acc = alterVal > 0 ? '#' : alterVal < 0 ? 'b' : '';
+              pitchName = `${stepStr}${acc}${octVal}`;
+            }
+          }
+
+          const isPerc = isPartPercussion || clefSign.toLowerCase() === 'percussion' || measureHasUnpitched;
+          if (isPerc && !isRest) {
+            if (!drumType) {
+              if (staffStep <= 1) drumType = 'kick';
+              else if (staffStep <= 3) drumType = 'floortom';
+              else if (staffStep === 5 && (notehead === 'x' || notehead === 'slash')) drumType = 'rim';
+              else if (staffStep === 5) drumType = 'snare';
+              else if (staffStep >= 6 && staffStep <= 7) drumType = 'tom';
+              else if (staffStep >= 10) drumType = notehead === 'circle-x' ? 'crash' : 'ride';
+              else if (staffStep >= 8 || notehead === 'x' || notehead === 'circle-x') drumType = 'hihat';
+              else drumType = 'snare';
+            }
+            // Gate automático de cabeças de nota para pratos, chimbal, ride e aro
+            if (!notehead) {
+              if (drumType === 'crash' || drumType === 'openhat') notehead = 'circle-x';
+              else if (drumType === 'ridebell') notehead = 'diamond';
+              else if (drumType === 'hihat' || drumType === 'ride' || drumType === 'rim' || staffStep >= 8) {
+                notehead = staffStep >= 10 ? 'circle-x' : 'x';
+              }
+            }
+          }
+
+          if (noteStartBeats < beatCount - 0.001) {
+            const beatIdx = Math.min(beatCount - 1, Math.max(0, Math.floor(noteStartBeats + 0.001)));
+            const offsetInBeat = Math.max(0, Math.min(0.95, noteStartBeats - beatIdx));
+            const endBeatFloat = Math.min(beatCount, noteStartBeats + durBeats);
+            const spanBeats = (!isPerc && durBeats > 1.05) ? Math.min(beatCount - beatIdx, Math.max(2, Math.round(durBeats))) : 1;
+            buckets[beatIdx].push({ dur: durBeats, rest: isRest, offsetInBeat, staffStep, pitchName, alter, midi, tieStop, spanBeats, endBeatFloat, isSustain: false, notehead, drumType, voice, noteType, dots, beamTag });
+            if (!isPerc && durBeats > 1.05) {
+              const endBeat = Math.min(beatCount - 1, Math.floor(noteStartBeats + durBeats - 0.05));
+              for (let sb = beatIdx + 1; sb <= endBeat; sb++) {
+                buckets[sb].push({ dur: 1, rest: isRest, offsetInBeat: 0, staffStep, pitchName, alter, midi, isSustain: true, tiedFromBeat: beatIdx, voice });
+              }
+            }
+          }
+          if (!isChord) cursorBeats += durBeats;
+        });
+
+        // Limpeza estilo MuseScore: remove pausas redundantes de vozes secundárias quando há notas soando no tempo
+        for (let b = 0; b < beatCount; b++) {
+          const attacks = buckets[b].filter(ev => !ev.rest && !ev.isSustain);
+          if (attacks.length > 0) {
+            const activeVoices = new Set(attacks.map(a => a.voice || '1'));
+            buckets[b] = buckets[b].filter(ev => {
+              if (!ev.rest) return true;
+              if (ev.isSustain) return false;
+              const v = ev.voice || '1';
+              if (!activeVoices.has(v)) return false;
+              return !attacks.some(a => Math.abs((a.offsetInBeat || 0) - (ev.offsetInBeat || 0)) < 0.05);
+            });
+          }
+        }
+
+        const isMeasurePercussion = isPartPercussion || clefSign.toLowerCase() === 'percussion' || measureHasUnpitched;
+        if (isMeasurePercussion) clefSign = 'percussion';
+
+        let hasNonRestNote = false;
+        let hasWholeMeasureRest = false;
+        buckets.forEach(bList => {
+          bList.forEach(ev => {
+            if (!ev.rest) hasNonRestNote = true;
+            if (ev.rest && !ev.isSustain && ev.dur >= beatCount - 0.05) hasWholeMeasureRest = true;
+          });
+        });
+
+        const isFullMeasureRest = !hasNonRestNote && (hasWholeMeasureRest || buckets.every(b => b.length === 0));
+        for (let b = 0; b < beatCount; b++) {
+          if (buckets[b].length === 0) {
+            buckets[b].push({ dur: 1, rest: true, offsetInBeat: 0, staffStep: 4, alter: 0, isSustain: false });
+          }
+        }
+
+        const figures = isFullMeasureRest
+          ? Array(beatCount).fill('rest')
+          : buckets.map(evList => {
+              // Classifica a figura rítmica usando apenas os ataques únicos da voz principal (evita somar acordes/2ª voz)
+              const v1 = evList.filter(e => (e.voice || '1') === '1');
+              const base = v1.length ? v1 : evList;
+              const uniq = [];
+              base.forEach(e => {
+                if (!uniq.some(u => Math.abs((u.offsetInBeat || 0) - (e.offsetInBeat || 0)) < 0.03)) {
+                  uniq.push(e);
+                }
+              });
+              return classifyBeatEvents(uniq, isCompound);
+            });
+        parsedMeasures.push({
+          number: mIdx + 1,
+          beats: beatCount,
+          label: `${beats}/${beatType}`,
+          isCompound,
+          isPercussion: isMeasurePercussion,
+          isFullMeasureRest,
+          clefSign,
+          clefLine,
+          figures,
+          noteBuckets: buckets
+        });
+      });
+
+      return { title: customTitle, measures: parsedMeasures };
+    }
+
+    function applyScoreMeasure(idx, syncUI = true) {
+      if (!state.score.measures.length) return;
+      const safeIdx = Math.max(0, Math.min(state.score.measures.length - 1, idx));
+      state.score.currentMeasureIdx = safeIdx;
+      const m = state.score.measures[safeIdx];
+      state.beatsPerMeasure = m.beats;
+      state.meterLabel = m.label;
+      state.isCompoundMeter = m.isCompound;
+      state.beatFigures = [...m.figures];
+      if (syncUI) {
+        updateMeterUI();
+        renderBeatsGrid();
+        renderScoreStage();
+      }
+    }
+
+    function renderNoteHeadSVG(cx, cy, notehead, isHollow, hasStem, isActiveNote, noteColor) {
+      if (notehead === 'x' || notehead === 'cross' || notehead === 'circle-x') {
+        const s = 3.9;
+        let svg = `
+          <line x1="${(cx - s).toFixed(1)}" y1="${(cy - s).toFixed(1)}" x2="${(cx + s).toFixed(1)}" y2="${(cy + s).toFixed(1)}" stroke="${noteColor}" stroke-width="${isActiveNote ? '2.2' : '1.8'}" stroke-linecap="round" />
+          <line x1="${(cx - s).toFixed(1)}" y1="${(cy + s).toFixed(1)}" x2="${(cx + s).toFixed(1)}" y2="${(cy - s).toFixed(1)}" stroke="${noteColor}" stroke-width="${isActiveNote ? '2.2' : '1.8'}" stroke-linecap="round" />
+        `;
+        if (notehead === 'circle-x') {
+          return `
+            <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5.3" fill="#ffffff" stroke="${noteColor}" stroke-width="${isActiveNote ? '2' : '1.5'}" />
+            <line x1="${(cx - 3.3).toFixed(1)}" y1="${(cy - 3.3).toFixed(1)}" x2="${(cx + 3.3).toFixed(1)}" y2="${(cy + 3.3).toFixed(1)}" stroke="${noteColor}" stroke-width="${isActiveNote ? '2' : '1.6'}" stroke-linecap="round" />
+            <line x1="${(cx - 3.3).toFixed(1)}" y1="${(cy + 3.3).toFixed(1)}" x2="${(cx + 3.3).toFixed(1)}" y2="${(cy - 3.3).toFixed(1)}" stroke="${noteColor}" stroke-width="${isActiveNote ? '2' : '1.6'}" stroke-linecap="round" />
+          `;
+        }
+        return svg;
+      }
+      if (notehead === 'diamond') {
+        return `<polygon points="${cx.toFixed(1)},${(cy - 4.4).toFixed(1)} ${(cx + 5).toFixed(1)},${cy.toFixed(1)} ${cx.toFixed(1)},${(cy + 4.4).toFixed(1)} ${(cx - 5).toFixed(1)},${cy.toFixed(1)}"
+          fill="${isHollow ? '#ffffff' : noteColor}" stroke="${noteColor}" stroke-width="1.5" />`;
+      }
+      if (notehead === 'triangle') {
+        return `<polygon points="${cx.toFixed(1)},${(cy - 4.2).toFixed(1)} ${(cx + 4.6).toFixed(1)},${(cy + 3.6).toFixed(1)} ${(cx - 4.6).toFixed(1)},${(cy + 3.6).toFixed(1)}"
+          fill="${isHollow ? '#ffffff' : noteColor}" stroke="${noteColor}" stroke-width="1.5" />`;
+      }
+      if (notehead === 'slash') {
+        return `<line x1="${(cx - 4).toFixed(1)}" y1="${(cy + 3.8).toFixed(1)}" x2="${(cx + 4).toFixed(1)}" y2="${(cy - 3.8).toFixed(1)}" stroke="${noteColor}" stroke-width="2.6" stroke-linecap="round" />`;
+      }
+      return `
+        <ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${hasStem ? '4.7' : '5.8'}" ry="${hasStem ? '3.4' : '3.7'}" transform="rotate(${hasStem ? '-18' : '0'} ${cx.toFixed(1)} ${cy.toFixed(1)})"
+          fill="${isHollow ? '#ffffff' : noteColor}"
+          stroke="${noteColor}" stroke-width="${isActiveNote ? '2' : '1.6'}" />
+      `;
+    }
+
+    function renderStaffRestSVG(cx, cy, dur, color, isActive = false, highlightHex = '') {
+      let html = isActive
+        ? `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="9.5" fill="${highlightHex}33" stroke="${color}" stroke-width="1.5" />`
+        : '';
+      if (dur >= 1.75) {
+        // Pausa de mínima sentada na 3ª linha
+        return html + `<rect x="${(cx - 7).toFixed(1)}" y="${(cy - 5).toFixed(1)}" width="14" height="4.8" rx="1" fill="${color}" />`;
+      }
+      if (dur < 0.35) {
+        // Pausa de semicolcheia (duas hastes)
+        return html + `
+          <circle cx="${(cx - 2.5).toFixed(1)}" cy="${(cy - 5).toFixed(1)}" r="2" fill="${color}" />
+          <circle cx="${(cx - 4).toFixed(1)}" cy="${(cy + 1).toFixed(1)}" r="2" fill="${color}" />
+          <path d="M ${(cx - 2).toFixed(1)} ${(cy - 4.5).toFixed(1)} Q ${(cx + 2.5).toFixed(1)} ${(cy - 3).toFixed(1)} ${(cx + 4).toFixed(1)} ${(cy - 6.5).toFixed(1)} L ${(cx - 1).toFixed(1)} ${(cy + 9.5).toFixed(1)}"
+            fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" />
+          <path d="M ${(cx - 3.5).toFixed(1)} ${(cy + 1.5).toFixed(1)} Q ${(cx + 1).toFixed(1)} ${(cy + 3).toFixed(1)} ${(cx + 2.5).toFixed(1)} ${(cy - 0.5).toFixed(1)}"
+            fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" />
+        `;
+      }
+      if (dur < 0.75) {
+        // Pausa de colcheia
+        return html + `
+          <circle cx="${(cx - 2.2).toFixed(1)}" cy="${(cy - 3.5).toFixed(1)}" r="2.1" fill="${color}" />
+          <path d="M ${(cx - 1.5).toFixed(1)} ${(cy - 3).toFixed(1)} Q ${(cx + 2.5).toFixed(1)} ${(cy - 1.5).toFixed(1)} ${(cx + 4).toFixed(1)} ${(cy - 5).toFixed(1)} L ${(cx - 1).toFixed(1)} ${(cy + 8.5).toFixed(1)}"
+            fill="none" stroke="${color}" stroke-width="1.65" stroke-linecap="round" />
+        `;
+      }
+      // Pausa de semínima (1 tempo) em vetor nítido
+      return html + `
+        <path d="M ${(cx - 2).toFixed(1)} ${(cy - 10).toFixed(1)} L ${(cx + 3).toFixed(1)} ${(cy - 4).toFixed(1)} L ${(cx - 2.5).toFixed(1)} ${(cy + 1.5).toFixed(1)} L ${(cx + 2.5).toFixed(1)} ${(cy + 6.5).toFixed(1)} C ${(cx - 2.5).toFixed(1)} ${(cy + 7.5).toFixed(1)} ${(cx - 3).toFixed(1)} ${(cy + 12.5).toFixed(1)} ${(cx + 1.5).toFixed(1)} ${(cy + 14.5).toFixed(1)}"
+          fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      `;
+    }
+
+    function renderColoredStaffSVG(systemMeasures, systemStartIdx, currentMeasureIdx, activeBeatIdx, activeEvIdx, totalMeasures) {
+      const mList = systemMeasures && systemMeasures.length ? systemMeasures : [{ number: 1, beats: 4, label: '4/4', figures: ['quarter', 'quarter', 'quarter', 'quarter'] }];
+      const firstM = mList[0];
+      const W = 1080;
+      const H = 166;
+      const showTimeSig = systemStartIdx === 0;
+      const leftPad = showTimeSig ? 66 : 42;
+      const rightPad = 10;
+      const totalStaffW = W - leftPad - rightPad;
+      const measureW = totalStaffW / mList.length;
+      const stepPx = 6;       // 12px entre linhas da pauta
+      const bottomLineY = 106; // staffStep 0 (E4 na clave de Sol)
+      const topLineY = bottomLineY - 8 * stepPx; // 58 (F5 na clave de Sol)
+      const lineColor = '#64748b';
+      const inkMuted = '#64748b';
+
+      const [numStr, denStr] = String(firstM.label || '4/4').split('/');
+      const clefChar = firstM.clefSign === 'F' ? '𝄢' : firstM.clefSign === 'C' ? '𝄡' : '𝄞';
+      const clefY = firstM.clefSign === 'F' ? 84 : 96;
+
+      let columnsSvg = '';
+      let barlinesSvg = '';
+      let notesSvg = '';
+      let hitAreasSvg = '';
+
+      mList.forEach((m, mLocalIdx) => {
+        const gIdx = systemStartIdx + mLocalIdx;
+        const mx0 = leftPad + mLocalIdx * measureW;
+        const mxEnd = mx0 + measureW;
+        const innerPad = 5;
+        const beatCount = Math.max(1, m.beats || 4);
+        const colW = (measureW - innerPad * 2) / beatCount;
+        const isCurrentMeasure = gIdx === currentMeasureIdx;
+
+        // Número do compasso bem acima das pílulas de tempo
+        columnsSvg += `
+          <text x="${(mx0 + 5).toFixed(1)}" y="11" font-size="9.5" font-weight="700"
+            font-family="ui-monospace, monospace" fill="${isCurrentMeasure ? '#2563eb' : inkMuted}">C.${m.number}</text>
+        `;
+        if (isCurrentMeasure && mList.length > 1) {
+          columnsSvg += `<rect x="${(mx0 + 1).toFixed(1)}" y="28" width="${(measureW - 2).toFixed(1)}" height="102" rx="6" fill="none" stroke="#3b82f6" stroke-opacity="0.55" stroke-width="1.5" />`;
+        }
+
+        // Barra de compasso à direita alinhada exatamente às 5 linhas
+        const isLastMeasure = gIdx >= totalMeasures - 1 && !m.isPaddingRest;
+        if (isLastMeasure) {
+          barlinesSvg += `<line x1="${(mxEnd - 4).toFixed(1)}" y1="${topLineY}" x2="${(mxEnd - 4).toFixed(1)}" y2="${bottomLineY}" stroke="${lineColor}" stroke-width="1.4" />`;
+          barlinesSvg += `<line x1="${mxEnd.toFixed(1)}" y1="${topLineY}" x2="${mxEnd.toFixed(1)}" y2="${bottomLineY}" stroke="${lineColor}" stroke-width="2.8" />`;
+        } else {
+          barlinesSvg += `<line x1="${mxEnd.toFixed(1)}" y1="${topLineY}" x2="${mxEnd.toFixed(1)}" y2="${bottomLineY}" stroke="${lineColor}" stroke-width="1.6" />`;
+        }
+
+        // Pausa de compasso inteiro (4 tempos / semibreve) pendurada na 4ª linha (topLineY + 12)
+        if (m.isFullMeasureRest) {
+          const restCx = mx0 + measureW / 2;
+          const fourthLineY = topLineY + stepPx * 2;
+          const isRestPlaying = isCurrentMeasure && state.isPlaying && activeBeatIdx >= 0;
+          const activeColorObj = isRestPlaying ? BEAT_COLORS[activeBeatIdx % BEAT_COLORS.length] : null;
+          const restBadgeText = isRestPlaying ? `Pausa ${activeBeatIdx + 1}/${beatCount}` : `Pausa ${beatCount}T`;
+          const restBadgeFill = activeColorObj ? activeColorObj.hex : '#f1f5f9';
+          const restBadgeTextFill = activeColorObj ? activeColorObj.textHex : '#475569';
+          const restBadgeStroke = activeColorObj ? (activeColorObj.hex === '#FBBC05' ? '#D97706' : activeColorObj.hex) : '#cbd5e1';
+
+          notesSvg += `
+            <rect x="${(restCx - 9).toFixed(1)}" y="${fourthLineY}" width="18" height="6" rx="1" fill="#334155" />
+            <rect x="${(restCx - 27).toFixed(1)}" y="${fourthLineY + 14}" width="54" height="14" rx="7" fill="${restBadgeFill}" stroke="${restBadgeStroke}" stroke-width="1.2" />
+            <text x="${restCx.toFixed(1)}" y="${fourthLineY + 23.5}" text-anchor="middle" font-size="8" font-weight="700" fill="${restBadgeTextFill}" font-family="ui-sans-serif, system-ui, sans-serif">${restBadgeText}</text>
+          `;
+        }
+
+        for (let idx = 0; idx < beatCount; idx++) {
+          const rawBucket = (m.noteBuckets && m.noteBuckets[idx]) ? m.noteBuckets[idx] : null;
+          const sustainEv = rawBucket && rawBucket[0] && rawBucket[0].isSustain ? rawBucket[0] : null;
+          const colorBeatIdx = sustainEv ? sustainEv.tiedFromBeat : idx;
+          const c = BEAT_COLORS[colorBeatIdx % BEAT_COLORS.length];
+          const x0 = mx0 + innerPad + idx * colW;
+          const isCurrent = isCurrentMeasure && state.isPlaying && activeBeatIdx === idx;
+          const bgOpacity = isCurrent ? '2c' : '11';
+          const noteColor = c.hex === '#FBBC05' ? '#D97706' : c.hex;
+
+          columnsSvg += `
+            <rect x="${x0.toFixed(1)}" y="30" width="${colW.toFixed(1)}" height="98" rx="3"
+              fill="${c.hex}${bgOpacity}" ${isCurrent ? `stroke="${noteColor}" stroke-width="1.4"` : ''} />
+            <rect x="${(x0 + 3).toFixed(1)}" y="15" width="${Math.max(14, colW - 6).toFixed(1)}" height="12" rx="6"
+              fill="${c.hex}" />
+            <text x="${(x0 + colW / 2).toFixed(1)}" y="24" text-anchor="middle" font-size="8.5" font-weight="700"
+              font-family="ui-sans-serif, system-ui, sans-serif" fill="${c.textHex}">${colW >= 36 ? 'T' + (idx + 1) : (idx + 1)}</text>
+          `;
+
+          if (idx > 0 && !sustainEv) {
+            columnsSvg += `<line x1="${x0.toFixed(1)}" y1="32" x2="${x0.toFixed(1)}" y2="126" stroke="${noteColor}" stroke-opacity="0.28" stroke-width="1" stroke-dasharray="2.5 2.5" />`;
+          }
+
+          // Régua de subdivisão limpa na base
+          const subLabels = m.isCompound ? ['1', '&', 'a'] : ['1', 'e', '&', 'a'];
+          subLabels.forEach((lbl, sIdx) => {
+            const sx = x0 + ((sIdx + 0.5) / subLabels.length) * colW;
+            const labelTxt = sIdx === 0 ? String(idx + 1) : lbl;
+            columnsSvg += `
+              <line x1="${sx.toFixed(1)}" y1="132" x2="${sx.toFixed(1)}" y2="136" stroke="${inkMuted}" stroke-opacity="0.4" stroke-width="1" />
+              <text x="${sx.toFixed(1)}" y="148" text-anchor="middle" font-size="8.5" font-weight="600"
+                font-family="ui-monospace, monospace" fill="${sIdx === 0 ? noteColor : inkMuted}">${labelTxt}</text>
+            `;
+          });
+
+          if (m.isFullMeasureRest) {
+            const restCx = x0 + colW / 2;
+            const countCy = 117;
+            notesSvg += `
+              <circle cx="${restCx.toFixed(1)}" cy="${countCy}" r="7.5"
+                fill="${isCurrent ? c.hex : '#ffffff'}"
+                fill-opacity="${isCurrent ? '1' : '0.92'}"
+                stroke="${noteColor}" stroke-width="${isCurrent ? '1.8' : '1'}" />
+              <text x="${restCx.toFixed(1)}" y="${countCy + 3}" text-anchor="middle" font-size="8.5" font-weight="800"
+                font-family="ui-monospace, monospace" fill="${isCurrent ? c.textHex : noteColor}">${idx + 1}</text>
+            `;
+            if (isCurrent) {
+              notesSvg += `
+                <line id="score-playhead-needle" data-x0="${x0.toFixed(1)}" data-colw="${colW.toFixed(1)}"
+                  x1="${x0.toFixed(1)}" y1="30" x2="${x0.toFixed(1)}" y2="128" stroke="#ef4444" stroke-width="1.8" stroke-opacity="0.85" />
+                <circle id="score-playhead-cap" cx="${x0.toFixed(1)}" cy="30" r="3" fill="#ef4444" />
+              `;
+            }
+            continue;
+          }
+
+          if (isCurrent) {
+            notesSvg += `
+              <line id="score-playhead-needle" data-x0="${x0.toFixed(1)}" data-colw="${colW.toFixed(1)}"
+                x1="${x0.toFixed(1)}" y1="30" x2="${x0.toFixed(1)}" y2="128" stroke="#ef4444" stroke-width="1.8" stroke-opacity="0.85" />
+              <circle id="score-playhead-cap" cx="${x0.toFixed(1)}" cy="30" r="3" fill="#ef4444" />
+            `;
+          }
+
+          let beatNotes = (m.noteBuckets && m.noteBuckets[idx] && m.noteBuckets[idx].length)
+            ? m.noteBuckets[idx]
+            : null;
+
+          if (!beatNotes) {
+            const bFig = FIGURE_MAP[m.figures[idx] || 'quarter'] || FIGURE_MAP.quarter;
+            const evs = bFig.events || [{ dur: 1, rest: false }];
+            let acc = 0;
+            beatNotes = evs.map(ev => {
+              const item = { dur: ev.dur || (1 / evs.length), rest: Boolean(ev.rest), offsetInBeat: acc, staffStep: 4, alter: 0 };
+              acc += item.dur;
+              return item;
+            });
+          }
+
+          const usableW = Math.max(16, colW - 12);
+          const activeNoteIdx = isCurrent && activeEvIdx >= 0 ? Math.min(beatNotes.length - 1, activeEvIdx) : -1;
+
+          const prepared = beatNotes.map((n, nIdx) => {
+            const cx = x0 + 7 + Math.min(0.92, Math.max(0, n.offsetInBeat)) * usableW;
+            const isActiveNote = isCurrent && (
+              activeNoteIdx === nIdx ||
+              (state.activeOffset >= 0 && Math.abs((n.offsetInBeat || 0) - state.activeOffset) < 0.03)
+            );
+            const clampedStep = Math.max(-4, Math.min(12, Number.isFinite(n.staffStep) ? n.staffStep : 4));
+            const cy = bottomLineY - clampedStep * stepPx;
+            const isBeamableType = n.noteType
+              ? (n.noteType === 'eighth' || n.noteType === '16th' || n.noteType === '32nd')
+              : (n.dur <= 0.65);
+            const is16th = n.noteType
+              ? (n.noteType === '16th' || n.noteType === '32nd')
+              : (n.dur <= 0.32);
+            return { n, nIdx, cx, cy, clampedStep, isActiveNote, is16th, beamable: !n.rest && !n.isSustain && isBeamableType };
+          }).sort((a, b) => {
+            const va = a.n.voice || '1';
+            const vb = b.n.voice || '1';
+            if (va !== vb) return va.localeCompare(vb);
+            return (a.n.offsetInBeat || 0) - (b.n.offsetInBeat || 0);
+          });
+
+          // Evita notas encavaladas: separa notas simultâneas próximas (intervalo de 2ª) e garante espaçamento mínimo entre semicolcheias
+          for (let pIdx = 0; pIdx < prepared.length; pIdx++) {
+            const curr = prepared[pIdx];
+            if (curr.n.rest || curr.n.isSustain) continue;
+            for (let prevIdx = 0; prevIdx < pIdx; prevIdx++) {
+              const prev = prepared[prevIdx];
+              if (prev.n.rest || prev.n.isSustain) continue;
+              const dx = Math.abs(curr.cx - prev.cx);
+              const dStep = Math.abs(curr.clampedStep - prev.clampedStep);
+              if (dx < 2 && dStep <= 1) {
+                curr.cx = Math.min(x0 + colW - 6, curr.cx + 7.5);
+              } else if ((curr.n.voice || '1') === (prev.n.voice || '1') && curr.cx > prev.cx && (curr.cx - prev.cx) < 9.5) {
+                curr.cx = Math.min(x0 + colW - 6, prev.cx + 9.5);
+              }
+            }
+          }
+
+          let i = 0;
+          while (i < prepared.length) {
+            const item = prepared[i];
+            const { n, cx, cy, clampedStep, isActiveNote } = item;
+
+            if (n.isSustain) { i++; continue; }
+
+            if (n.rest) {
+              const ry = bottomLineY - 24;
+              notesSvg += renderStaffRestSVG(cx, ry, n.dur, noteColor, isActiveNote, c.hex);
+              i++;
+              continue;
+            }
+
+            if (item.beamable) {
+              let j = i;
+              while (
+                j + 1 < prepared.length &&
+                prepared[j + 1].beamable &&
+                (prepared[j + 1].n.voice || '1') === (item.n.voice || '1') &&
+                prepared[j].n.beamTag !== 'end'
+              ) {
+                j++;
+              }
+              const group = prepared.slice(i, j + 1);
+
+              if (group.length >= 2 && Math.abs(group[group.length - 1].cx - group[0].cx) >= 4) {
+                const avgStep = group.reduce((s, g) => s + g.clampedStep, 0) / group.length;
+                const stemUp = (m.isPercussion && item.n.voice === '2') ? false : (m.isPercussion ? true : avgStep < 4);
+                const dir = stemUp ? 1 : -1;
+                const first = group[0];
+                const last = group[group.length - 1];
+                const firstStemX = stemUp ? first.cx + 4.2 : first.cx - 4.2;
+                const lastStemX = stemUp ? last.cx + 4.2 : last.cx - 4.2;
+
+                let y1 = stemUp ? first.cy - 23 : first.cy + 23;
+                let y2 = stemUp ? last.cy - 23 : last.cy + 23;
+                const midY = (y1 + y2) / 2;
+                const halfSlope = Math.max(-8, Math.min(8, (y2 - y1) / 2));
+                y1 = midY - halfSlope;
+                y2 = midY + halfSlope;
+
+                const dxTotal = Math.max(1, lastStemX - firstStemX);
+                let shift = 0;
+                group.forEach(g => {
+                  const gx = stemUp ? g.cx + 4.2 : g.cx - 4.2;
+                  const t = (gx - firstStemX) / dxTotal;
+                  const beamAtG = y1 + t * (y2 - y1);
+                  if (stemUp) {
+                    const maxAllowed = g.cy - 19;
+                    if (beamAtG > maxAllowed) shift = Math.min(shift, maxAllowed - beamAtG);
+                  } else {
+                    const minAllowed = g.cy + 19;
+                    if (beamAtG < minAllowed) shift = Math.max(shift, minAllowed - beamAtG);
+                  }
+                });
+                y1 = Math.max(33, Math.min(125, y1 + shift));
+                y2 = Math.max(33, Math.min(125, y2 + shift));
+
+                // Hastes e barras primeiro, depois cabeças (mantém ⊗ nítido por cima da haste)
+                group.forEach(g => {
+                  const gx = stemUp ? g.cx + 4.2 : g.cx - 4.2;
+                  const t = (gx - firstStemX) / dxTotal;
+                  const gyBeam = y1 + t * (y2 - y1);
+                  notesSvg += `<line x1="${gx.toFixed(1)}" y1="${g.cy.toFixed(1)}" x2="${gx.toFixed(1)}" y2="${gyBeam.toFixed(1)}" stroke="${noteColor}" stroke-width="1.5" />`;
+                });
+
+                notesSvg += `<line x1="${firstStemX.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${lastStemX.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${noteColor}" stroke-width="3.4" stroke-linecap="butt" />`;
+
+                const secOffset = 5 * dir;
+                const beamAt = gx => y1 + ((gx - firstStemX) / dxTotal) * (y2 - y1) + secOffset;
+                for (let k = 0; k < group.length; k++) {
+                  const gk = group[k];
+                  if (!gk.is16th) continue;
+                  const gkx = stemUp ? gk.cx + 4.2 : gk.cx - 4.2;
+                  const nextIs16 = k + 1 < group.length && group[k + 1].is16th;
+                  const prevIs16 = k - 1 >= 0 && group[k - 1].is16th;
+                  if (nextIs16) {
+                    const gnx = stemUp ? group[k + 1].cx + 4.2 : group[k + 1].cx - 4.2;
+                    notesSvg += `<line x1="${gkx.toFixed(1)}" y1="${beamAt(gkx).toFixed(1)}" x2="${gnx.toFixed(1)}" y2="${beamAt(gnx).toFixed(1)}" stroke="${noteColor}" stroke-width="2.8" stroke-linecap="butt" />`;
+                  } else if (!prevIs16) {
+                    const stubDir = k < group.length - 1 ? 1 : -1;
+                    const stubX2 = gkx + stubDir * 6.5;
+                    notesSvg += `<line x1="${gkx.toFixed(1)}" y1="${beamAt(gkx).toFixed(1)}" x2="${stubX2.toFixed(1)}" y2="${beamAt(stubX2).toFixed(1)}" stroke="${noteColor}" stroke-width="2.8" stroke-linecap="butt" />`;
+                  }
+                }
+
+                group.forEach(g => {
+                  for (let s = -2; s >= g.clampedStep; s -= 2) {
+                    const ly = bottomLineY - s * stepPx;
+                    notesSvg += `<line x1="${(g.cx - 7.5).toFixed(1)}" y1="${ly}" x2="${(g.cx + 7.5).toFixed(1)}" y2="${ly}" stroke="${noteColor}" stroke-width="1.2" />`;
+                  }
+                  for (let s = 10; s <= g.clampedStep; s += 2) {
+                    const ly = bottomLineY - s * stepPx;
+                    notesSvg += `<line x1="${(g.cx - 7.5).toFixed(1)}" y1="${ly}" x2="${(g.cx + 7.5).toFixed(1)}" y2="${ly}" stroke="${noteColor}" stroke-width="1.2" />`;
+                  }
+                  if (g.n.alter && g.n.alter !== 0) {
+                    notesSvg += `<text x="${(g.cx - 9.5).toFixed(1)}" y="${(g.cy + 3.5).toFixed(1)}" font-size="10.5" font-weight="700" fill="${noteColor}">${g.n.alter > 0 ? '♯' : '♭'}</text>`;
+                  }
+                  if (g.isActiveNote) {
+                    notesSvg += `<circle cx="${g.cx.toFixed(1)}" cy="${g.cy.toFixed(1)}" r="9" fill="${c.hex}33" stroke="${noteColor}" stroke-width="1.6" />`;
+                  }
+                  notesSvg += renderNoteHeadSVG(g.cx, g.cy, g.n.notehead, false, true, g.isActiveNote, noteColor);
+                  if (Math.abs(g.n.dur - 0.75) < 0.08 || (g.n.dots && g.n.dots > 0)) {
+                    notesSvg += `<circle cx="${(g.cx + 7.5).toFixed(1)}" cy="${(g.cy - 1).toFixed(1)}" r="1.5" fill="${noteColor}" />`;
+                  }
+                });
+
+                i = j + 1;
+                continue;
+              }
+            }
+
+            // Nota isolada (semínima, mínima, semibreve ou colcheia avulsa)
+            for (let s = -2; s >= clampedStep; s -= 2) {
+              const ly = bottomLineY - s * stepPx;
+              notesSvg += `<line x1="${(cx - 7.5).toFixed(1)}" y1="${ly}" x2="${(cx + 7.5).toFixed(1)}" y2="${ly}" stroke="${noteColor}" stroke-width="1.2" />`;
+            }
+            for (let s = 10; s <= clampedStep; s += 2) {
+              const ly = bottomLineY - s * stepPx;
+              notesSvg += `<line x1="${(cx - 7.5).toFixed(1)}" y1="${ly}" x2="${(cx + 7.5).toFixed(1)}" y2="${ly}" stroke="${noteColor}" stroke-width="1.2" />`;
+            }
+            if (n.alter && n.alter !== 0) {
+              notesSvg += `<text x="${(cx - 9.5).toFixed(1)}" y="${(cy + 3.5).toFixed(1)}" font-size="10.5" font-weight="700" fill="${noteColor}">${n.alter > 0 ? '♯' : '♭'}</text>`;
+            }
+
+            const isHollow = n.noteType ? (n.noteType === 'half' || n.noteType === 'whole' || n.noteType === 'breve') : (n.dur >= 1.75);
+            const hasStem = n.noteType ? (n.noteType !== 'whole' && n.noteType !== 'breve') : (n.dur < 3.5);
+            const stemUp = (m.isPercussion && n.voice === '2') ? false : (m.isPercussion ? true : clampedStep < 4);
+            const stemX = stemUp ? cx + 4.2 : cx - 4.2;
+            const stemY2 = stemUp ? cy - 23 : cy + 23;
+
+            if (n.dur >= 1.55 || (n.noteType === 'half' && !m.isPercussion) || n.noteType === 'whole') {
+              const spanEndBeat = n.endBeatFloat || Math.min(beatCount, idx + Math.max(2, Math.round(n.dur)));
+              const span = Math.max(1.5, spanEndBeat - idx);
+              const spanEndX = mx0 + innerPad + spanEndBeat * colW - 8;
+              const midBarX = (cx + spanEndX) / 2;
+
+              notesSvg += `
+                <rect x="${(cx + 6).toFixed(1)}" y="${(cy - 3.5).toFixed(1)}" width="${Math.max(12, spanEndX - cx - 6).toFixed(1)}" height="7" rx="3.5"
+                  fill="${c.hex}33" stroke="${noteColor}" stroke-width="1" />
+                <rect x="${(midBarX - 9).toFixed(1)}" y="${(cy - 6).toFixed(1)}" width="18" height="12" rx="6" fill="${c.hex}" />
+                <text x="${midBarX.toFixed(1)}" y="${(cy + 2.5).toFixed(1)}" text-anchor="middle" font-size="7.5" font-weight="800" fill="${c.textHex}" font-family="ui-sans-serif, system-ui, sans-serif">${Number.isInteger(span) ? span : span.toFixed(1)}T</text>
+              `;
+            }
+
+            if (isActiveNote) {
+              notesSvg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="9" fill="${c.hex}33" stroke="${noteColor}" stroke-width="1.6" />`;
+            }
+
+            notesSvg += renderNoteHeadSVG(cx, cy, n.notehead, isHollow, hasStem, isActiveNote, noteColor);
+
+            if (hasStem) {
+              notesSvg += `<line x1="${stemX.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${stemX.toFixed(1)}" y2="${stemY2.toFixed(1)}" stroke="${noteColor}" stroke-width="${isActiveNote ? '2' : '1.5'}" />`;
+              if (item.beamable) {
+                const dir = stemUp ? 1 : -1;
+                notesSvg += `<path d="M ${stemX.toFixed(1)} ${stemY2.toFixed(1)} Q ${(stemX + 6.5).toFixed(1)} ${(stemY2 + 5 * dir).toFixed(1)} ${(stemX + 5).toFixed(1)} ${(stemY2 + 11 * dir).toFixed(1)}" fill="none" stroke="${noteColor}" stroke-width="1.6" stroke-linecap="round" />`;
+                if (item.is16th) {
+                  notesSvg += `<path d="M ${stemX.toFixed(1)} ${(stemY2 + 4 * dir).toFixed(1)} Q ${(stemX + 6.5).toFixed(1)} ${(stemY2 + 9 * dir).toFixed(1)} ${(stemX + 5).toFixed(1)} ${(stemY2 + 15 * dir).toFixed(1)}" fill="none" stroke="${noteColor}" stroke-width="1.6" stroke-linecap="round" />`;
+                }
+              }
+            }
+
+            if ((n.dots && n.dots > 0) || Math.abs(n.dur - 0.75) < 0.08 || Math.abs(n.dur - 1.5) < 0.1 || Math.abs(n.dur - 3.0) < 0.1) {
+              notesSvg += `<circle cx="${(cx + 7.5).toFixed(1)}" cy="${(cy - 1).toFixed(1)}" r="1.6" fill="${noteColor}" />`;
+            }
+            i++;
+          }
+        }
+
+        hitAreasSvg += `<rect x="${mx0.toFixed(1)}" y="0" width="${measureW.toFixed(1)}" height="${H}" fill="transparent" data-select-measure="${gIdx}" class="cursor-pointer" />`;
+      });
+
+      // As 5 linhas da pauta musical contínuas ao longo dos 4 compassos
+      let staffLinesSvg = '';
+      for (let l = 0; l < 5; l++) {
+        const y = bottomLineY - l * (stepPx * 2);
+        staffLinesSvg += `<line x1="8" y1="${y}" x2="${W - rightPad}" y2="${y}" stroke="${lineColor}" stroke-width="1.15" />`;
+      }
+      staffLinesSvg += `<line x1="8" y1="${topLineY}" x2="8" y2="${bottomLineY}" stroke="${lineColor}" stroke-width="2" />`;
+
+      const clefSvg = firstM.clefSign === 'percussion'
+        ? `<rect x="17" y="${topLineY + 12}" width="4.2" height="24" rx="1" fill="#0f172a" />
+           <rect x="24" y="${topLineY + 12}" width="4.2" height="24" rx="1" fill="#0f172a" />`
+        : `<text x="12" y="${clefY}" font-size="38" fill="#0f172a" font-family="'Bravura', 'Noto Music', 'Apple Symbols', serif">${clefChar}</text>`;
+
+      const headerSvg = `
+        ${clefSvg}
+        ${showTimeSig ? `
+          <text x="49" y="${topLineY + 20}" text-anchor="middle" font-size="17" font-weight="800" fill="#0f172a" font-family="ui-sans-serif, system-ui, sans-serif">${numStr || '4'}</text>
+          <text x="49" y="${topLineY + 42}" text-anchor="middle" font-size="17" font-weight="800" fill="#0f172a" font-family="ui-sans-serif, system-ui, sans-serif">${denStr || '4'}</text>
+        ` : ''}
+      `;
+
+      return `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto select-none overflow-visible" role="img" aria-label="Pauta musical colorida por tempo com até 4 compassos por linha">
+          ${columnsSvg}
+          ${staffLinesSvg}
+          ${barlinesSvg}
+          ${headerSvg}
+          ${notesSvg}
+          ${hitAreasSvg}
+        </svg>
+      `;
+    }
+
+    function renderScoreStage(sweepSlot = -1) {
+      const stage = document.getElementById('score-stage');
+      if (!stage) return;
+
+      const measures = state.score.measures;
+      const currentIdx = measures.length ? Math.max(0, Math.min(measures.length - 1, state.score.currentMeasureIdx)) : 0;
+      const currentM = measures[currentIdx] || {
+        number: 1, beats: state.beatsPerMeasure, label: state.meterLabel, figures: state.beatFigures
+      };
+      const layoutMode = state.score.layoutMode || 'page';
+      const perLine = layoutMode === '1' ? 1 : layoutMode === '2' ? 2 : 4;
+
+      const padToCount = (list, targetLen, startNumber) => {
+        const res = [...list];
+        while (res.length < targetLen) {
+          res.push({
+            number: startNumber + res.length,
+            beats: currentM.beats || 4,
+            label: currentM.label || '4/4',
+            isCompound: Boolean(currentM.isCompound),
+            isFullMeasureRest: true,
+            isPaddingRest: true,
+            clefSign: currentM.clefSign || 'G',
+            clefLine: currentM.clefLine || 2,
+            figures: Array(currentM.beats || 4).fill('rest')
+          });
+        }
+        return res;
+      };
+
+      const beatIdx = state.isPlaying && state.activeBeat >= 0 ? state.activeBeat : 0;
+      const figId = currentM.figures[beatIdx] || 'quarter';
+      const fig = FIGURE_MAP[figId] || { events: [] };
+      const activeEvIdx = state.isPlaying && state.activeBeat === beatIdx ? state.activeEvent : -1;
+      const isTernaryFeel = state.isCompoundMeter || figId === 'triplet';
+
+      const fingerSlots = [
+        { key: 'head', label: String(beatIdx + 1) },
+        { key: 'e',    label: 'e' },
+        { key: '&',    label: '&' },
+        { key: 'a',    label: 'a' }
+      ];
+
+      const fingersStripHtml = fingerSlots.map((slot, sIdx) => {
+        const matchIdx = fig.events.findIndex((ev, i) => !ev.rest && (slot.key === 'head' ? i === 0 : ev.count === slot.key));
+        const isUsed = matchIdx >= 0;
+        const isStruck = isUsed && activeEvIdx === matchIdx && (sweepSlot < 0 || sweepSlot === sIdx || (isTernaryFeel && sIdx === 2 && sweepSlot === 2));
+        const isSweep = state.isPlaying && !isStruck && sweepSlot === sIdx;
+        const txt = isUsed ? formatSyllable(fig.events[matchIdx], beatIdx + 1) : slot.label;
+
+        const cls = isStruck
+          ? 'bg-slate-800 text-white border-slate-900 -translate-y-0.5 shadow-sm'
+          : isSweep
+            ? 'bg-slate-400 text-white border-slate-500'
+            : isUsed
+              ? 'bg-slate-200 text-slate-800 border-slate-300'
+              : 'bg-slate-100 text-slate-400 border-slate-200 opacity-50';
+
+        return `<div class="flex-1 h-7 rounded-lg border flex items-center justify-center font-mono font-bold text-xs transition-transform duration-75 ${cls}">${txt}</div>`;
+      }).join('');
+
+      const exampleBtnsHtml = SCORE_EXAMPLES.map(ex => `
+        <button type="button" data-score-example="${ex.id}"
+          class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:border-blue-500 text-slate-700 text-[11px] font-medium cursor-pointer">
+          ${ex.label}
+        </button>`).join('');
+
+      const layoutOptions = [
+        { id: '1',    label: '1 comp.' },
+        { id: '2',    label: '2 comp.' },
+        { id: '4',    label: '4 comp.' },
+        { id: 'page', label: 'Página' }
+      ];
+      const layoutBtnsHtml = layoutOptions.map(opt => `
+        <button type="button" data-score-layout="${opt.id}"
+          class="px-2 py-1 rounded-md text-[11px] font-medium cursor-pointer transition ${layoutMode === opt.id ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-200/70'}">
+          ${opt.label}
+        </button>`).join('');
+
+      let systemsHtml = '';
+      if (layoutMode === 'page') {
+        const baseList = measures.length ? measures : [currentM];
+        const rem = baseList.length % 4;
+        const paddedAll = rem === 0 ? baseList : padToCount(baseList, baseList.length + (4 - rem), 1);
+        for (let start = 0; start < paddedAll.length; start += 4) {
+          const lineMeasures = paddedAll.slice(start, start + 4);
+          systemsHtml += `
+            <div class="w-full overflow-x-auto pb-1">
+              <div class="min-w-[660px] sm:min-w-0 w-full">
+                ${renderColoredStaffSVG(lineMeasures, start, currentIdx, beatIdx, activeEvIdx, measures.length || 1)}
+              </div>
+            </div>
+          `;
+        }
+      } else {
+        const sysStart = Math.floor(currentIdx / perLine) * perLine;
+        const rawSlice = (measures.length ? measures : [currentM]).slice(sysStart, sysStart + perLine);
+        const lineMeasures = padToCount(rawSlice, perLine, sysStart + 1);
+        const wrapCls = perLine >= 4 ? 'min-w-[660px] sm:min-w-0 w-full' : 'w-full';
+        systemsHtml = `
+          <div class="w-full overflow-x-auto pb-1">
+            <div class="${wrapCls}">
+              ${renderColoredStaffSVG(lineMeasures, sysStart, currentIdx, beatIdx, activeEvIdx, measures.length || 1)}
+            </div>
+          </div>
+        `;
+      }
+
+      const modeDesc = layoutMode === '1'
+        ? '1 compasso (foco na agulha)'
+        : layoutMode === '2'
+          ? '2 compassos por linha'
+          : layoutMode === '4'
+            ? '4 compassos por linha'
+            : 'Página inteira (4 compassos por linha)';
+
+      stage.innerHTML = `
+        <div id="score-drop-zone" class="w-full min-h-[75vh] flex flex-col justify-between bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-md overflow-hidden transition">
+          <!-- Barra da Folha (controles de arquivo e compasso; BPM/Play ficam no cabeçalho normal acima) -->
+          <div class="bg-slate-50 border-b border-slate-200 px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <label for="score-file-input" id="btn-load-musicxml"
+                class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-semibold cursor-pointer hover:bg-blue-700 inline-flex items-center gap-1 select-none">
+                📂 Abrir MusicXML
+              </label>
+              <button id="btn-toggle-paste-xml" type="button"
+                class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-medium cursor-pointer">
+                📋 Colar XML
+              </button>
+              ${exampleBtnsHtml}
+              <span class="hidden md:inline text-[10px] text-slate-400 pl-1">ou arraste .musicxml / .mxl / .xml na folha</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+              <div class="inline-flex items-center rounded-lg border border-slate-300 bg-slate-100 p-0.5 gap-0.5">
+                ${layoutBtnsHtml}
+              </div>
+              <button id="btn-score-prev" type="button" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer">◀</button>
+              <span class="font-mono font-semibold text-[11px] px-1 text-slate-700">C.${currentM.number}/${measures.length || 1}</span>
+              <button id="btn-score-next" type="button" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer">▶</button>
+              <button id="btn-score-loop" type="button"
+                class="px-2 py-1 rounded-lg border text-[11px] cursor-pointer ${state.score.loopMeasure ? 'border-blue-500 bg-blue-50 text-blue-700 font-semibold' : 'border-slate-300 bg-white text-slate-700'}">
+                🔁 Loop
+              </button>
+            </div>
+          </div>
+
+          <div id="score-paste-panel" class="hidden bg-slate-50 border-b border-slate-200 px-3 sm:px-5 py-2.5 space-y-2">
+            <textarea id="score-paste-input" rows="4" placeholder="Cole aqui o conteúdo XML do seu arquivo .musicxml ou .xml..."
+              class="w-full rounded-lg border border-slate-300 bg-white p-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+            <div class="flex justify-end gap-2">
+              <button id="btn-cancel-paste-xml" type="button" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 text-[11px] cursor-pointer">Cancelar</button>
+              <button id="btn-apply-paste-xml" type="button" class="px-3 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-semibold cursor-pointer hover:bg-blue-700">Carregar XML</button>
+            </div>
+          </div>
+
+          <!-- Folha Pautada Branca Expandida (4 compassos por linha) -->
+          <div class="flex-1 p-3 sm:p-6 space-y-5 bg-white">
+            ${state.score.errorMessage ? `<div class="px-3 py-2 rounded-lg border border-red-300 bg-red-50 text-red-700 text-xs font-medium">${state.score.errorMessage}</div>` : ''}
+            <div class="text-center border-b border-slate-100 pb-2.5">
+              <h2 class="text-base sm:text-xl font-bold text-slate-900 tracking-tight">${state.score.title}</h2>
+              <p class="text-[11px] text-slate-500 font-mono">${currentM.isPercussion ? '🥁 Bateria (Percussão) • ' : ''}Compasso ${currentM.label} • ${measures.length || 1} compasso${(measures.length || 1) > 1 ? 's' : ''} • ${modeDesc}</p>
+              ${currentM.isPercussion ? '<p class="text-[10px] text-slate-400 mt-0.5">⊗ Prato / Ride / Crash &nbsp;•&nbsp; ✕ Chimbal / Aro &nbsp;•&nbsp; ● Bumbo / Caixa / Tons</p>' : ''}
+            </div>
+            <div class="space-y-5">
+              ${systemsHtml}
+            </div>
+          </div>
+
+          <!-- Faixa compacta dos 4 dedos na base da folha -->
+          <div class="bg-slate-50 border-t border-slate-200 px-3 sm:px-5 py-1.5 flex items-center gap-2">
+            <span class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold shrink-0">Dedos T${beatIdx + 1}</span>
+            <div class="flex-1 flex items-center gap-1.5 max-w-md">
+              ${fingersStripHtml}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const dropZone = document.getElementById('score-drop-zone');
+      if (dropZone) {
+        dropZone.addEventListener('dragover', ev => {
+          ev.preventDefault();
+          dropZone.classList.add('ring-2', 'ring-blue-500');
+        });
+        dropZone.addEventListener('dragleave', () => {
+          dropZone.classList.remove('ring-2', 'ring-blue-500');
+        });
+        dropZone.addEventListener('drop', ev => {
+          ev.preventDefault();
+          dropZone.classList.remove('ring-2', 'ring-blue-500');
+          const file = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+          if (file) loadScoreFile(file);
+        });
+      }
+
+      stage.querySelectorAll('[data-score-layout]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.score.layoutMode = btn.getAttribute('data-score-layout') || 'page';
+          renderScoreStage(sweepSlot);
+        });
+      });
+
+      stage.querySelectorAll('[data-select-measure]').forEach(el => {
+        el.addEventListener('click', () => {
+          const targetIdx = Number(el.getAttribute('data-select-measure'));
+          if (Number.isFinite(targetIdx) && targetIdx < measures.length && targetIdx !== state.score.currentMeasureIdx) {
+            scheduledMeasureIdx = targetIdx;
+            applyScoreMeasure(targetIdx, true);
+          }
+        });
+      });
+
+      document.getElementById('btn-toggle-paste-xml').addEventListener('click', () => {
+        document.getElementById('score-paste-panel').classList.toggle('hidden');
+      });
+      document.getElementById('btn-cancel-paste-xml').addEventListener('click', () => {
+        document.getElementById('score-paste-panel').classList.add('hidden');
+      });
+      document.getElementById('btn-apply-paste-xml').addEventListener('click', () => {
+        const raw = document.getElementById('score-paste-input').value.replace(/<!DOCTYPE[\s\S]*?>/i, '');
+        const parsed = parseMusicXML(raw, 'Partitura Colada');
+        if (parsed && parsed.measures && parsed.measures.length) {
+          state.score.errorMessage = '';
+          state.score.title = parsed.title;
+          state.score.measures = parsed.measures;
+          scheduledMeasureIdx = 0;
+          applyScoreMeasure(0, true);
+        } else {
+          state.score.errorMessage = (parsed && parsed.error) || 'XML inválido ou sem compassos MusicXML.';
+          renderScoreStage();
+        }
+      });
+      stage.querySelectorAll('[data-score-example]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const ex = SCORE_EXAMPLES.find(x => x.id === btn.getAttribute('data-score-example'));
+          if (!ex) return;
+          const parsed = parseMusicXML(ex.xml, ex.title);
+          if (parsed) {
+            state.score.title = parsed.title;
+            state.score.measures = parsed.measures;
+            applyScoreMeasure(0, true);
+          }
+        });
+      });
+      document.getElementById('btn-score-prev').addEventListener('click', () => {
+        const prev = (state.score.currentMeasureIdx - 1 + measures.length) % measures.length;
+        scheduledMeasureIdx = prev;
+        applyScoreMeasure(prev, true);
+      });
+      document.getElementById('btn-score-next').addEventListener('click', () => {
+        const next = (state.score.currentMeasureIdx + 1) % measures.length;
+        scheduledMeasureIdx = next;
+        applyScoreMeasure(next, true);
+      });
+      document.getElementById('btn-score-loop').addEventListener('click', () => {
+        state.score.loopMeasure = !state.score.loopMeasure;
+        renderScoreStage();
+      });
+    }
+
+    function renderCatalog() {
+      const container = document.getElementById('figures-catalog');
+      const targetFigId = state.editMode === 'global'
+        ? state.beatFigures[0]
+        : state.beatFigures[state.selectedBeatIndex];
+      const currentFig = FIGURE_MAP[targetFigId] || FIGURES[0];
+
+      const visibleFigures = FIGURES.filter(f =>
+        state.isCompoundMeter ? f.meterType === 'compound' : f.meterType !== 'compound'
+      );
+
+      document.getElementById('figure-dropdown-preview').innerHTML = renderFigureSVG(currentFig.id, -1, true);
+      document.getElementById('figure-dropdown-name').textContent = currentFig.name;
+      document.getElementById('figure-dropdown-sub').textContent = `${currentFig.short} • ${currentFig.fraction}`;
+
+      container.innerHTML = visibleFigures.map(fig => {
+        const isActive = fig.id === targetFigId;
+        return `
+          <button type="button" data-fig-id="${fig.id}"
+            class="w-full text-left rounded-lg border px-2.5 py-1.5 flex items-center gap-2.5 transition cursor-pointer ${
+              isActive
+                ? 'border-[var(--primary)] bg-[var(--primary)]/10'
+                : 'border-transparent hover:border-[var(--border)] hover:bg-[var(--secondary)]/60'
+            }">
+            <div class="w-14 h-9 shrink-0 flex items-center justify-center">
+              ${renderFigureSVG(fig.id, -1, true)}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-semibold truncate">${fig.name}</div>
+              <div class="text-[11px] text-[var(--muted-foreground)] truncate">${fig.short} • ${fig.fraction}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('[data-fig-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const figId = btn.getAttribute('data-fig-id');
+          if (state.editMode === 'global') {
+            state.beatFigures = Array(state.beatsPerMeasure).fill(figId);
+          } else {
+            state.beatFigures[state.selectedBeatIndex] = figId;
+          }
+          state.guideFigureId = figId;
+          document.getElementById('figure-dropdown-menu').classList.add('hidden');
+          renderCatalog();
+          renderBeatsGrid();
+          renderCentralStage();
+          renderGuide();
+        });
+      });
+    }
+
+    function renderGuide() {
+      const titleEl = document.getElementById('guide-title');
+      if (!titleEl) return;
+      const fig = FIGURE_MAP[state.guideFigureId] || FIGURES[0];
+      const beatNum = state.editMode === 'per-beat' ? state.selectedBeatIndex + 1 : 1;
+
+      titleEl.textContent = fig.name;
+      document.getElementById('guide-fraction').textContent = fig.fraction;
+      document.getElementById('guide-desc').textContent = fig.desc;
+      document.getElementById('guide-tip').textContent = fig.tip.replace('{B}', String(beatNum));
+
+      const barsEl = document.getElementById('guide-bars');
+      barsEl.innerHTML = fig.blocks.map(b => `
+        <div style="flex: ${b.flex};"
+          class="h-full rounded ${b.rest ? 'border border-dashed border-[var(--muted-foreground)] opacity-50' : 'bg-[var(--primary)]/80'}">
+        </div>
+      `).join('');
+    }
+
+    function updateBPMUI() {
+      document.getElementById('bpm-value').textContent = state.bpm;
+      document.getElementById('bpm-slider').value = state.bpm;
+      document.getElementById('tempo-name').textContent = `(${getTempoName(state.bpm)})`;
+      const durEl = document.getElementById('beat-duration-label');
+      if (durEl) {
+        const ms = Math.round(60000 / state.bpm);
+        durEl.textContent = `1 pulso = ${ms} ms`;
+      }
+      if (!state.isPlaying) renderCentralStage();
+    }
+
+    function updateMeterUI() {
+      document.getElementById('meter-title').textContent = state.meterLabel;
+      document.getElementById('meter-dropdown-label').textContent = state.meterLabel;
+      const activeBtn = Array.from(document.querySelectorAll('.meter-btn'))
+        .find(b => b.getAttribute('data-label') === state.meterLabel);
+      if (activeBtn) {
+        document.getElementById('meter-dropdown-desc').textContent = activeBtn.getAttribute('data-desc') || '';
+      } else {
+        document.getElementById('meter-dropdown-desc').textContent = state.isCompoundMeter ? 'Composto personalizado' : 'Personalizado';
+      }
+      document.querySelectorAll('.meter-btn').forEach(btn => {
+        const isCurrent = btn.getAttribute('data-label') === state.meterLabel;
+        btn.className = `meter-btn w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between cursor-pointer transition ${
+          isCurrent
+            ? 'bg-[var(--primary)]/15 text-[var(--primary)] font-semibold'
+            : 'hover:bg-[var(--secondary)]/60'
+        }`;
+      });
+    }
+
+    function updateEditModeUI() {
+      const btnGlobal = document.getElementById('mode-global');
+      const btnPerBeat = document.getElementById('mode-per-beat');
+      const targetLabel = document.getElementById('target-beat-label');
+
+      if (state.editMode === 'global') {
+        btnGlobal.className = 'px-2.5 py-1 rounded-md border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer';
+        btnPerBeat.className = 'px-2.5 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--secondary)] cursor-pointer';
+        targetLabel.textContent = 'Todos os tempos';
+      } else {
+        btnPerBeat.className = 'px-2.5 py-1 rounded-md border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer';
+        btnGlobal.className = 'px-2.5 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--secondary)] cursor-pointer';
+        targetLabel.textContent = `Tempo ${state.selectedBeatIndex + 1}`;
+      }
+      renderCatalog();
+    }
+
+    function updateViewModeUI() {
+      const btnNotation = document.getElementById('view-notation');
+      const btnFingers = document.getElementById('view-fingers');
+      const btnScore = document.getElementById('view-score');
+      const grid = document.getElementById('beats-grid');
+      const stage = document.getElementById('fingers-stage');
+      const central = document.getElementById('central-live-stage');
+      const scoreStage = document.getElementById('score-stage');
+
+      const activeTab = 'px-3 py-1.5 rounded-lg font-medium transition cursor-pointer bg-[var(--background)] text-[var(--foreground)] shadow-sm';
+      const idleTab = 'px-3 py-1.5 rounded-lg font-medium transition cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+
+      btnNotation.className = state.viewMode === 'notation' ? activeTab : idleTab;
+      btnFingers.className = state.viewMode === 'fingers' ? activeTab : idleTab;
+      btnScore.className = state.viewMode === 'score' ? activeTab : idleTab;
+
+      central.classList.add('hidden');
+      grid.classList.add('hidden');
+      stage.classList.add('hidden');
+      scoreStage.classList.add('hidden');
+      document.body.style.overflow = state.viewMode === 'score' ? 'hidden' : '';
+
+      const shell = document.getElementById('app-shell');
+      if (shell) {
+        shell.classList.toggle('max-w-4xl', state.viewMode !== 'score');
+        shell.classList.toggle('max-w-none', state.viewMode === 'score');
+      }
+      document.body.style.overflow = '';
+
+      if (state.viewMode === 'notation') {
+        central.classList.remove('hidden');
+        renderCentralStage();
+      } else if (state.viewMode === 'fingers') {
+        stage.classList.remove('hidden');
+        grid.classList.remove('hidden');
+        renderFingersStage();
+      } else {
+        scoreStage.classList.remove('hidden');
+        if (!state.score.measures.length) {
+          const parsed = parseMusicXML(SCORE_EXAMPLES[0].xml, SCORE_EXAMPLES[0].title);
+          if (parsed) {
+            state.score.title = parsed.title;
+            state.score.measures = parsed.measures;
+          }
+        }
+        applyScoreMeasure(state.score.currentMeasureIdx, true);
+      }
+    }
+
+    function updatePlayUI() {
+      const icon = document.getElementById('play-icon');
+      const label = document.getElementById('play-label');
+      const setupSection = document.getElementById('setup-catalog-section');
+      const editControls = document.getElementById('edit-mode-controls');
+
+      icon.textContent = state.isPlaying ? '⏸' : '▶';
+      label.textContent = state.isPlaying ? 'Pausar' : 'Iniciar';
+
+      if (state.isPlaying) {
+        if (setupSection) setupSection.classList.add('hidden');
+        if (editControls) editControls.classList.add('hidden');
+      } else {
+        if (setupSection) setupSection.classList.remove('hidden');
+        if (editControls) editControls.classList.remove('hidden');
+      }
+      if (state.viewMode === 'score') {
+        renderScoreStage();
+      }
+    }
+
+    document.getElementById('meter-dropdown-btn').addEventListener('click', e => {
+      e.stopPropagation();
+      document.getElementById('figure-dropdown-menu').classList.add('hidden');
+      document.getElementById('playlist-dropdown-menu').classList.add('hidden');
+      document.getElementById('options-dropdown-menu').classList.add('hidden');
+      document.getElementById('meter-dropdown-menu').classList.toggle('hidden');
+    });
+
+    document.getElementById('figure-dropdown-btn').addEventListener('click', e => {
+      e.stopPropagation();
+      document.getElementById('meter-dropdown-menu').classList.add('hidden');
+      document.getElementById('playlist-dropdown-menu').classList.add('hidden');
+      document.getElementById('options-dropdown-menu').classList.add('hidden');
+      document.getElementById('figure-dropdown-menu').classList.toggle('hidden');
+    });
+
+    document.getElementById('playlist-dropdown-btn').addEventListener('click', e => {
+      e.stopPropagation();
+      document.getElementById('meter-dropdown-menu').classList.add('hidden');
+      document.getElementById('figure-dropdown-menu').classList.add('hidden');
+      document.getElementById('options-dropdown-menu').classList.add('hidden');
+      document.getElementById('playlist-dropdown-menu').classList.toggle('hidden');
+    });
+
+    document.getElementById('options-dropdown-btn').addEventListener('click', e => {
+      e.stopPropagation();
+      document.getElementById('meter-dropdown-menu').classList.add('hidden');
+      document.getElementById('figure-dropdown-menu').classList.add('hidden');
+      document.getElementById('playlist-dropdown-menu').classList.add('hidden');
+      document.getElementById('options-dropdown-menu').classList.toggle('hidden');
+    });
+
+    document.addEventListener('click', e => {
+      const figWrapper = document.getElementById('figure-dropdown-wrapper');
+      if (figWrapper && !figWrapper.contains(e.target)) {
+        document.getElementById('figure-dropdown-menu').classList.add('hidden');
+      }
+      const meterWrapper = document.getElementById('meter-dropdown-wrapper');
+      if (meterWrapper && !meterWrapper.contains(e.target)) {
+        document.getElementById('meter-dropdown-menu').classList.add('hidden');
+      }
+      const plWrapper = document.getElementById('playlist-dropdown-wrapper');
+      if (plWrapper && !plWrapper.contains(e.target)) {
+        document.getElementById('playlist-dropdown-menu').classList.add('hidden');
+      }
+      const optWrapper = document.getElementById('options-dropdown-wrapper');
+      if (optWrapper && !optWrapper.contains(e.target)) {
+        document.getElementById('options-dropdown-menu').classList.add('hidden');
+      }
+    });
+
+    document.getElementById('btn-play').addEventListener('click', () => {
+      state.isPlaying ? stopMetronome() : startMetronome();
+    });
+
+    document.getElementById('central-live-stage').addEventListener('click', () => {
+      state.isPlaying ? stopMetronome() : startMetronome();
+    });
+
+    document.getElementById('bpm-slider').addEventListener('input', e => {
+      state.bpm = Number(e.target.value);
+      updateBPMUI();
+    });
+
+    document.querySelectorAll('.bpm-step').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const delta = Number(btn.getAttribute('data-bpm-delta'));
+        state.bpm = Math.min(240, Math.max(30, state.bpm + delta));
+        updateBPMUI();
+      });
+    });
+
+    let tapTimes = [];
+    document.getElementById('btn-tap').addEventListener('click', () => {
+      const now = performance.now();
+      if (tapTimes.length > 0 && now - tapTimes[tapTimes.length - 1] > 2000) {
+        tapTimes = [];
+      }
+      tapTimes.push(now);
+      if (tapTimes.length > 5) tapTimes.shift();
+
+      if (tapTimes.length >= 2) {
+        let sum = 0;
+        for (let i = 1; i < tapTimes.length; i++) {
+          sum += tapTimes[i] - tapTimes[i - 1];
+        }
+        const avgMs = sum / (tapTimes.length - 1);
+        state.bpm = Math.min(240, Math.max(30, Math.round(60000 / avgMs)));
+        updateBPMUI();
+      }
+    });
+
+    function applyMeter(beats, label, isCompound) {
+      const wasCompound = state.isCompoundMeter;
+      state.isCompoundMeter = isCompound;
+      const defaultFig = isCompound ? 'dotted_quarter' : 'sixteenths';
+      const fillFig = (isCompound !== wasCompound) ? defaultFig : (state.beatFigures[0] || defaultFig);
+      state.beatsPerMeasure = beats;
+      state.meterLabel = label;
+      const nextFigs = [];
+      for (let i = 0; i < beats; i++) {
+        nextFigs.push(isCompound !== wasCompound ? defaultFig : (state.beatFigures[i] || fillFig));
+      }
+      state.beatFigures = nextFigs;
+      if (isCompound !== wasCompound) state.guideFigureId = defaultFig;
+      const unitEl = document.getElementById('bpm-beat-unit');
+      if (unitEl) unitEl.textContent = isCompound ? '♩.=' : '♩=';
+      if (state.selectedBeatIndex >= beats) state.selectedBeatIndex = 0;
+      if (state.isPlaying) currentBeatIdx = 0;
+      document.getElementById('meter-dropdown-menu').classList.add('hidden');
+      updateMeterUI();
+      updateEditModeUI();
+      renderBeatsGrid();
+      renderCentralStage();
+      renderGuide();
+    }
+
+    document.querySelectorAll('.meter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const beats = Number(btn.getAttribute('data-beats'));
+        const label = btn.getAttribute('data-label');
+        const isCompound = btn.getAttribute('data-compound') === 'true';
+        applyMeter(beats, label, isCompound);
+      });
+    });
+
+    function applyCustomMeter(closeMenu = true) {
+      const num = Math.min(16, Math.max(1, Number(document.getElementById('custom-meter-num').value) || 4));
+      const den = Number(document.getElementById('custom-meter-den').value) || 4;
+      const isCompound = den === 8;
+      const beats = (den === 8 && num >= 6 && num % 3 === 0) ? num / 3 : num;
+      applyMeter(beats, `${num}/${den}`, isCompound);
+      if (!closeMenu) {
+        document.getElementById('meter-dropdown-menu').classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('btn-apply-custom-meter').addEventListener('click', () => {
+      applyCustomMeter(true);
+    });
+
+    document.getElementById('custom-meter-num').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        applyCustomMeter(true);
+      }
+    });
+
+    document.getElementById('custom-meter-den').addEventListener('change', () => {
+      applyCustomMeter(false);
+    });
+
+    document.getElementById('view-notation').addEventListener('click', () => {
+      state.viewMode = 'notation';
+      updateViewModeUI();
+    });
+
+    document.getElementById('view-fingers').addEventListener('click', () => {
+      state.viewMode = 'fingers';
+      updateViewModeUI();
+    });
+
+    document.getElementById('view-score').addEventListener('click', () => {
+      state.viewMode = 'score';
+      updateViewModeUI();
+    });
+
+    async function loadScoreFile(file) {
+      if (!file) return;
+      state.score.errorMessage = '';
+      try {
+        const buf = await file.arrayBuffer();
+        const head = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
+        const isZip = head.length >= 4 && head[0] === 0x50 && head[1] === 0x4b && head[2] === 0x03 && head[3] === 0x04;
+        let xmlText = '';
+        if (isZip || /\.mxl$/i.test(file.name)) {
+          xmlText = await extractXmlFromMxl(buf);
+          if (!xmlText) {
+            state.score.errorMessage = 'Arquivo compactado (.mxl/.mscz) sem partitura MusicXML interna. No MuseScore/editor, exporte como MusicXML (.musicxml ou .mxl).';
+            renderScoreStage();
+            return;
+          }
+        } else if (head.length >= 2 && head[0] === 0xff && head[1] === 0xfe) {
+          xmlText = new TextDecoder('utf-16le').decode(buf);
+        } else if (head.length >= 2 && head[0] === 0xfe && head[1] === 0xff) {
+          xmlText = new TextDecoder('utf-16be').decode(buf);
+        } else {
+          xmlText = new TextDecoder('utf-8').decode(buf);
+        }
+
+        // Remove <!DOCTYPE ...> que pode travar/falhar em alguns parsers XML locais
+        xmlText = xmlText.replace(/<!DOCTYPE[\s\S]*?>/i, '');
+
+        const parsed = parseMusicXML(xmlText, file.name);
+        if (parsed && parsed.measures && parsed.measures.length) {
+          state.score.errorMessage = '';
+          state.score.title = parsed.title;
+          state.score.measures = parsed.measures;
+          scheduledMeasureIdx = 0;
+          applyScoreMeasure(0, true);
+        } else {
+          state.score.errorMessage = (parsed && parsed.error) || 'Não foi possível reconhecer este arquivo como MusicXML.';
+          renderScoreStage();
+        }
+      } catch (err) {
+        state.score.errorMessage = `Erro ao abrir arquivo: ${err && err.message ? err.message : 'formato não suportado'}`;
+        renderScoreStage();
+      }
+    }
+
+    document.getElementById('score-file-input').addEventListener('change', async e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      await loadScoreFile(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('mode-global').addEventListener('click', () => {
+      state.editMode = 'global';
+      updateEditModeUI();
+      renderBeatsGrid();
+    });
+
+    document.getElementById('mode-per-beat').addEventListener('click', () => {
+      state.editMode = 'per-beat';
+      updateEditModeUI();
+      renderBeatsGrid();
+    });
+
+    document.getElementById('toggle-sub-sound').addEventListener('change', e => {
+      state.playSubdivisions = e.target.checked;
+    });
+
+    document.getElementById('toggle-accent').addEventListener('change', e => {
+      state.accentBeatOne = e.target.checked;
+    });
+
+    document.getElementById('btn-syllable-mode').addEventListener('click', () => {
+      state.syllableMode = state.syllableMode === 'count' ? 'solfege' : 'count';
+      document.getElementById('syllable-mode-label').textContent =
+        state.syllableMode === 'count' ? '1 e & a' : 'Ta ka di mi';
+      renderBeatsGrid();
+    });
+
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON') {
+        e.preventDefault();
+        state.isPlaying ? stopMetronome() : startMetronome();
+      }
+    });
+
+    function renderPlaylists() {
+      const container = document.getElementById('study-playlists');
+      if (!container) return;
+      container.innerHTML = STUDY_PLAYLISTS.map(pl => `
+        <button type="button" data-playlist-id="${pl.id}"
+          class="w-full text-left px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]/60 transition cursor-pointer">
+          <div class="font-semibold text-[var(--foreground)]">${pl.title}</div>
+          <div class="text-[10px] text-[var(--muted-foreground)]">${pl.desc}</div>
+        </button>
+      `).join('');
+
+      container.querySelectorAll('[data-playlist-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const pl = STUDY_PLAYLISTS.find(p => p.id === btn.getAttribute('data-playlist-id'));
+          if (!pl) return;
+          state.bpm = pl.bpm;
+          state.isCompoundMeter = pl.isCompound;
+          state.beatsPerMeasure = pl.beats;
+          state.meterLabel = pl.label;
+          state.beatFigures = [...pl.figures];
+          state.editMode = 'per-beat';
+          state.selectedBeatIndex = 0;
+          state.guideFigureId = pl.figures[0];
+          const unitEl = document.getElementById('bpm-beat-unit');
+          if (unitEl) unitEl.textContent = pl.isCompound ? '♩.=' : '♩=';
+          if (state.isPlaying) currentBeatIdx = 0;
+          document.getElementById('playlist-dropdown-menu').classList.add('hidden');
+          updateBPMUI();
+          updateMeterUI();
+          updateEditModeUI();
+          renderBeatsGrid();
+          renderCentralStage();
+          renderGuide();
+        });
+      });
+    }
+
+    function updateProgressiveUI() {
+      const ctrl = document.getElementById('progressive-controls');
+      const badge = document.getElementById('prog-badge');
+      if (state.progressive.enabled) {
+        ctrl.classList.remove('opacity-60', 'pointer-events-none');
+        badge.classList.remove('hidden');
+        badge.textContent = `↗ +${state.progressive.stepBpm}/${state.progressive.everyMeasures}c (máx ${state.progressive.maxBpm})`;
+      } else {
+        ctrl.classList.add('opacity-60', 'pointer-events-none');
+        badge.classList.add('hidden');
+      }
+    }
+
+    function applyTheme(dark) {
+      state.darkMode = dark;
+      const vars = dark ? {
+        '--background': '#0f172a', '--card': '#1e293b', '--foreground': '#f8fafc',
+        '--muted-foreground': '#94a3b8', '--border': '#334155', '--card-border': '#334155',
+        '--secondary': '#334155', '--secondary-foreground': '#f1f5f9',
+        '--primary': '#4285F4', '--primary-foreground': '#ffffff'
+      } : {
+        '--background': '#f8fafc', '--card': '#ffffff', '--foreground': '#0f172a',
+        '--muted-foreground': '#64748b', '--border': '#cbd5e1', '--card-border': '#e2e8f0',
+        '--secondary': '#f1f5f9', '--secondary-foreground': '#0f172a',
+        '--primary': '#4285F4', '--primary-foreground': '#ffffff'
+      };
+      Object.entries(vars).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
+      const lbl = document.getElementById('theme-toggle-label');
+      if (lbl) lbl.textContent = dark ? '☀️ Modo Claro' : '🌙 Modo Noturno';
+    }
+
+    document.getElementById('toggle-progressive').addEventListener('change', e => {
+      state.progressive.enabled = e.target.checked;
+      state.progressive.measureCounter = 0;
+      updateProgressiveUI();
+    });
+
+    document.getElementById('prog-step').addEventListener('change', e => {
+      state.progressive.stepBpm = Number(e.target.value) || 2;
+      updateProgressiveUI();
+    });
+
+    document.getElementById('prog-bars').addEventListener('change', e => {
+      state.progressive.everyMeasures = Number(e.target.value) || 4;
+      updateProgressiveUI();
+    });
+
+    document.getElementById('prog-max').addEventListener('change', e => {
+      state.progressive.maxBpm = Math.min(240, Math.max(40, Number(e.target.value) || 140));
+      updateProgressiveUI();
+    });
+
+    document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+      applyTheme(!state.darkMode);
+    });
+
+    updateBPMUI();
+    updateMeterUI();
+    updateEditModeUI();
+    updateViewModeUI();
+    renderBeatsGrid();
+    renderCentralStage();
+    renderPlaylists();
+    updateProgressiveUI();
+    renderGuide();
+  </script>
+</body>
+</html>
