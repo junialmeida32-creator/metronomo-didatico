@@ -1480,6 +1480,13 @@
       }
     }
 
+    // Um som só é tocado se ainda estiver no horário (tolerância imperceptível de 15 ms)
+    const LATE_TOLERANCE = 0.015;
+
+    function isOnTime(time) {
+      return time >= audioCtx.currentTime - LATE_TOLERANCE;
+    }
+
     function scheduleBeat(beatIdx, beatStartTime) {
       const secPerBeat = (60.0 / state.bpm) * beatLength(beatIdx);
       const isScore = state.viewMode === 'score' && state.score.measures.length > 0;
@@ -1490,7 +1497,7 @@
       if (isScore && mObj && mObj.noteBuckets && mObj.noteBuckets[beatIdx] && mObj.noteBuckets[beatIdx].length) {
         // Mantém o pulso do metrônomo rolando junto com a leitura da partitura
         const isAccent = beatIdx === 0 && state.accentBeatOne;
-        playClick(beatStartTime, isAccent ? 'accent' : 'beat');
+        if (isOnTime(beatStartTime)) playClick(beatStartTime, isAccent ? 'accent' : 'beat');
 
         const beatNotes = mObj.noteBuckets[beatIdx];
         beatNotes.forEach((n, nIdx) => {
@@ -1504,7 +1511,7 @@
             measureIdx: scheduledMeasureIdx,
             measureStartTime: beatIdx === 0 && nIdx === 0 ? beatStartTime : undefined
           });
-          if (!n.rest && !n.isSustain && !n.tieStop) {
+          if (!n.rest && !n.isSustain && !n.tieStop && isOnTime(noteTime)) {
             if (mObj.isPercussion || n.drumType) {
               playDrumHit(n.drumType || 'snare', noteTime);
             } else {
@@ -1528,7 +1535,7 @@
           measureStartTime: beatIdx === 0 && evIdx === 0 ? beatStartTime : undefined
         });
 
-        if (ev.rest) return;
+        if (ev.rest || !isOnTime(evTime)) return;
 
         if (evIdx === 0) {
           const isAccent = beatIdx === 0 && state.accentBeatOne;
@@ -1550,7 +1557,15 @@
           ? state.score.measures[scheduledMeasureIdx].beats
           : state.beatsPerMeasure;
 
-        scheduleBeat(currentBeatIdx, nextBeatTime);
+        // Depois de uma parada (celular travado, aba suspensa), os tempos que já passaram
+        // são pulados em silêncio e a contagem continua do ponto certo do compasso.
+        const isMissed = nextBeatTime + secPerBeat <= audioCtx.currentTime;
+        if (isMissed) {
+          visualQueue.length = 0;
+          if (currentBeatIdx === 0) measureStartTime = nextBeatTime;
+        } else {
+          scheduleBeat(currentBeatIdx, nextBeatTime);
+        }
         nextBeatTime += secPerBeat;
         currentBeatIdx = (currentBeatIdx + 1) % beatsInMeasure;
 
@@ -1558,7 +1573,7 @@
           if (isScore && !state.score.loopMeasure) {
             scheduledMeasureIdx = (scheduledMeasureIdx + 1) % state.score.measures.length;
           }
-          if (state.progressive.enabled) {
+          if (state.progressive.enabled && !isMissed) {
             state.progressive.measureCounter += 1;
             if (state.progressive.measureCounter >= state.progressive.everyMeasures) {
               state.progressive.measureCounter = 0;
@@ -1572,9 +1587,58 @@
       }
     }
 
+    // ---- Tela acesa enquanto toca e parada ao sair do app ----
+    let screenLock = null;
+
+    function isNativeApp() {
+      return Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    }
+
+    async function updateScreenLock() {
+      const nativeScreen = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TelaAcesa;
+      try {
+        if (nativeScreen) {
+          await nativeScreen.manter({ acesa: state.isPlaying });
+          return;
+        }
+        if (!navigator.wakeLock) return;
+        if (state.isPlaying && !screenLock && document.visibilityState === 'visible') {
+          const lock = await navigator.wakeLock.request('screen');
+          if (!state.isPlaying || screenLock) {
+            await lock.release();
+            return;
+          }
+          screenLock = lock;
+          lock.addEventListener('release', () => {
+            if (screenLock === lock) screenLock = null;
+          });
+        } else if (!state.isPlaying && screenLock) {
+          const lock = screenLock;
+          screenLock = null;
+          await lock.release();
+        }
+      } catch (_) {
+        // Sem permissão ou bateria fraca: o metrônomo continua tocando normalmente
+      }
+    }
+
+    function stopWhenLeavingApp() {
+      if (state.isPlaying) stopMetronome();
+    }
+
+    window.addEventListener('appSaiuDaTela', stopWhenLeavingApp); // enviado por TelaAcesaPlugin.java
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        if (isNativeApp()) stopWhenLeavingApp();
+      } else {
+        updateScreenLock(); // o navegador solta a tela ao trocar de aba; pede de novo na volta
+      }
+    });
+
     function startMetronome() {
       ensureAudio();
       state.isPlaying = true;
+      updateScreenLock();
       currentBeatIdx = 0;
       scheduledMeasureIdx = state.score.currentMeasureIdx || 0;
       state.activeBeat = 0;
@@ -1593,6 +1657,7 @@
 
     function stopMetronome() {
       state.isPlaying = false;
+      updateScreenLock();
       clearInterval(schedulerTimer);
       schedulerTimer = null;
       visualQueue.length = 0;

@@ -10,6 +10,7 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(TelaAcesaPlugin.class);
         super.onCreate(savedInstanceState);
         View content = findViewById(android.R.id.content);
         if (content != null) {
