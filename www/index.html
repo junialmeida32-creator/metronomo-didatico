@@ -144,6 +144,7 @@
                 <button id="meter-dropdown-btn" type="button"
                   class="h-10 px-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/70 hover:border-[var(--primary)]/60 transition cursor-pointer flex items-center gap-2">
                   <span id="meter-dropdown-label" class="text-sm font-bold font-mono">4/4</span>
+                  <span id="meter-dropdown-groups" class="hidden text-[10px] font-mono text-[var(--muted-foreground)]"></span>
                   <span id="meter-dropdown-desc" class="hidden">Quaternário simples</span>
                   <svg class="w-4 h-4 text-[var(--foreground)]/75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                 </button>
@@ -173,6 +174,15 @@
                   <button type="button" data-beats="4" data-label="12/8" data-desc="Quaternário composto" data-compound="true" class="meter-btn w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between cursor-pointer">
                     <span class="font-mono font-bold">12/8</span><span class="text-[11px] opacity-75">4 pulsos (3 notas)</span>
                   </button>
+                  <div class="px-2 pt-1.5 pb-0.5 text-[10px] uppercase tracking-wider text-[var(--muted-foreground)] font-semibold border-t border-[var(--card-border)]">Irregulares (grupos de colcheias)</div>
+                  <div class="px-2.5 py-1 flex items-center gap-2 text-xs">
+                    <span class="font-mono font-bold">5/8</span>
+                    <div data-groups-for="5" class="flex flex-wrap items-center gap-1"></div>
+                  </div>
+                  <div class="px-2.5 py-1 flex items-center gap-2 text-xs">
+                    <span class="font-mono font-bold">7/8</span>
+                    <div data-groups-for="7" class="flex flex-wrap items-center gap-1"></div>
+                  </div>
                   <div class="px-2 pt-1.5 pb-1 border-t border-[var(--card-border)] space-y-1.5">
                     <div class="text-[10px] uppercase tracking-wider text-[var(--muted-foreground)] font-semibold">Personalizar</div>
                     <div class="flex items-center gap-1">
@@ -191,6 +201,7 @@
                         OK
                       </button>
                     </div>
+                    <div id="custom-meter-groups" class="hidden flex flex-wrap items-center gap-1"></div>
                   </div>
                 </div>
               </div>
@@ -506,6 +517,42 @@
         blocks: [{ flex: 1, rest: true }]
       },
       {
+        id: 'eighth_single',
+        meterType: 'eighth',
+        name: 'Colcheia',
+        short: '1 som (pulso de colcheia)',
+        fraction: '1 pulso = 1 colcheia',
+        desc: 'Unidade de tempo do 3/8: cada colcheia é um pulso.',
+        tip: 'Conte "{B}" em cada colcheia.',
+        events: [{ offset: 0, dur: 1, rest: false, count: '{B}', solfege: 'Tá' }],
+        blocks: [{ flex: 1, rest: false }]
+      },
+      {
+        id: 'sixteenth_pair',
+        meterType: 'eighth',
+        name: 'Duas Semicolcheias',
+        short: '2 sons iguais',
+        fraction: '1/2 + 1/2',
+        desc: 'Divide o pulso de colcheia em duas partes iguais.',
+        tip: 'Conte "{B} i" mantendo o mesmo intervalo entre as duas notas.',
+        events: [
+          { offset: 0, dur: 0.5, rest: false, count: '{B}', solfege: 'Tá' },
+          { offset: 0.5, dur: 0.5, rest: false, count: '&', solfege: 'ti' }
+        ],
+        blocks: [{ flex: 1, rest: false }, { flex: 1, rest: false }]
+      },
+      {
+        id: 'eighth_rest',
+        meterType: 'eighth',
+        name: 'Pausa de Colcheia',
+        short: 'Silêncio',
+        fraction: '(1 pulso)',
+        desc: 'Silêncio de um pulso de colcheia.',
+        tip: 'Mantenha a pulsação interna durante a pausa.',
+        events: [{ offset: 0, dur: 1, rest: true, count: '({B})', solfege: '(shh)' }],
+        blocks: [{ flex: 1, rest: true }]
+      },
+      {
         id: 'eighths',
         name: 'Duas Colcheias',
         short: '2 sons iguais',
@@ -760,6 +807,16 @@
         case 'eighths':
           inner = noteHead(40, yHead, 0) + noteHead(92, yHead, 1) + beam(40, 92, yTop);
           break;
+        case 'eighth_single':
+          inner = noteHead(62, yHead, 0)
+            + `<path d="M 67.5 ${yTop} Q 78 ${yTop + 7} 74 ${yTop + 16}" fill="none" stroke-width="2.2" class="${cls(0)}" ${activeStyle(0)} />`;
+          break;
+        case 'sixteenth_pair':
+          inner = noteHead(40, yHead, 0) + noteHead(92, yHead, 1) + beam(40, 92, yTop) + beam(40, 92, yTop + 6);
+          break;
+        case 'eighth_rest':
+          inner = restEighth(66, yHead, 0);
+          break;
         case 'triplet':
           inner = noteHead(30, yHead, 0) + noteHead(66, yHead, 1) + noteHead(102, yHead, 2)
             + beam(30, 102, yTop)
@@ -827,6 +884,7 @@
       beatsPerMeasure: 4,
       meterLabel: '4/4',
       isCompoundMeter: false,
+      beatGroups: null, // compassos irregulares: colcheias por tempo, ex.: [2, 2, 3]
       beatFigures: ['quarter', 'quarter', 'quarter', 'quarter'],
       editMode: 'global',
       viewMode: 'notation',
@@ -853,6 +911,102 @@
       },
       darkMode: false
     };
+
+    // ---- Compassos: agrupamentos e figuras equivalentes ----
+    // Agrupamentos oferecidos por numerador (/8). O primeiro é o padrão.
+    const EIGHTH_GROUPINGS = {
+      4: [[2, 2]],
+      5: [[2, 3], [3, 2]],
+      7: [[2, 2, 3], [3, 2, 2], [2, 3, 2]],
+      8: [[3, 3, 2], [3, 2, 3], [2, 3, 3]],
+      10: [[3, 3, 2, 2], [2, 2, 3, 3]],
+      11: [[2, 2, 2, 2, 3], [3, 2, 2, 2, 2]],
+      13: [[2, 2, 2, 2, 2, 3], [3, 2, 2, 2, 2, 2]],
+      14: [[2, 2, 3, 2, 2, 3], [3, 2, 2, 3, 2, 2]],
+      16: [[3, 3, 3, 3, 2, 2], [2, 2, 3, 3, 3, 3]]
+    };
+    const BINARY_TO_TERNARY = {
+      quarter: 'dotted_quarter', eighths: 'compound_eighths',
+      sixteenths: 'six_sixteenths', quarter_rest: 'dotted_quarter_rest'
+    };
+    const TERNARY_TO_BINARY = Object.fromEntries(Object.entries(BINARY_TO_TERNARY).map(([b, t]) => [t, b]));
+    const QUARTER_TO_EIGHTH_PULSE = { quarter: 'eighth_single', eighths: 'sixteenth_pair', quarter_rest: 'eighth_rest' };
+
+    // Interpreta num/den. Devolve tempos, se é composto e, nos irregulares, os grupos de 2 e 3 colcheias.
+    function describeMeter(num, den, groups = null) {
+      const label = `${num}/${den}`;
+      if (den === 8 && num >= 6 && num % 3 === 0) return { beats: num / 3, label, isCompound: true, groups: null };
+      if (den === 8 && EIGHTH_GROUPINGS[num]) {
+        const isValid = Array.isArray(groups) && groups.every(g => g === 2 || g === 3)
+          && groups.reduce((a, b) => a + b, 0) === num;
+        const chosen = isValid ? [...groups] : [...EIGHTH_GROUPINGS[num][0]];
+        return { beats: chosen.length, label, isCompound: false, groups: chosen };
+      }
+      return { beats: num, label, isCompound: false, groups: null };
+    }
+
+    function meterDenominator() {
+      return Number(String(state.meterLabel).split('/')[1]) || 4;
+    }
+
+    function meterKind() {
+      if (state.beatGroups) return 'irregular';
+      if (state.isCompoundMeter) return 'compound';
+      return meterDenominator() === 8 ? 'eighth' : 'simple';
+    }
+
+    // Duração de um tempo em pulsos de BPM. Nos irregulares o pulso é a semínima (2 colcheias).
+    function beatLength(idx) {
+      if (!state.beatGroups || (state.viewMode === 'score' && state.score.measures.length)) return 1;
+      return (state.beatGroups[idx] || 2) / 2;
+    }
+
+    function measureLength() {
+      let total = 0;
+      for (let i = 0; i < state.beatsPerMeasure; i++) total += beatLength(i);
+      return total;
+    }
+
+    function isTernaryBeat(idx, figId) {
+      if (state.beatGroups) return state.beatGroups[idx] === 3;
+      return state.isCompoundMeter || figId === 'triplet' || figId === 'swing_eighths' || figId === 'swing_offbeat';
+    }
+
+    // Dedo correspondente a uma fração do tempo: 4 partes = 1 e i a; 3 partes = 1 e a (o "a" é sempre o 4º dedo).
+    function fingerSlotAt(fraction, isTernary) {
+      const total = isTernary ? 3 : 4;
+      const part = Math.min(total - 1, Math.max(0, Math.floor(fraction * total + 1e-6)));
+      return isTernary && part === 2 ? 3 : part;
+    }
+
+    function defaultFigure(idx) {
+      const kind = meterKind();
+      if (kind === 'irregular') return state.beatGroups[idx] === 3 ? 'compound_eighths' : 'eighths';
+      if (kind === 'compound') return 'dotted_quarter';
+      return kind === 'eighth' ? 'eighth_single' : 'sixteenths';
+    }
+
+    // Troca a figura pela equivalente quando o tempo não a comporta (ex.: 2 colcheias em um grupo de 3).
+    function fitFigure(figId, idx) {
+      const fig = FIGURE_MAP[figId];
+      if (!fig) return defaultFigure(idx);
+      const kind = meterKind();
+      if (kind === 'irregular') {
+        if (state.beatGroups[idx] === 3) {
+          return fig.meterType === 'compound' ? figId : (BINARY_TO_TERNARY[figId] || 'compound_eighths');
+        }
+        if (fig.meterType === 'compound') return TERNARY_TO_BINARY[figId] || 'eighths';
+        return fig.meterType === 'eighth' ? 'eighths' : figId;
+      }
+      if (kind === 'eighth') return QUARTER_TO_EIGHTH_PULSE[figId] || figId;
+      return figId;
+    }
+
+    function beatUnitText() {
+      if (state.beatGroups) return '♩=';
+      if (state.isCompoundMeter) return '♩.=';
+      return { 2: 'mínima =', 8: '♪=', 16: 'semicolcheia =' }[meterDenominator()] || '♩=';
+    }
 
     const SCORE_EXAMPLES = [
       {
@@ -1326,7 +1480,7 @@
     }
 
     function scheduleBeat(beatIdx, beatStartTime) {
-      const secPerBeat = 60.0 / state.bpm;
+      const secPerBeat = (60.0 / state.bpm) * beatLength(beatIdx);
       const isScore = state.viewMode === 'score' && state.score.measures.length > 0;
       const mObj = isScore ? state.score.measures[scheduledMeasureIdx] : null;
       const figId = mObj ? (mObj.figures[beatIdx] || 'quarter') : (state.beatFigures[beatIdx] || 'quarter');
@@ -1379,7 +1533,8 @@
           const isAccent = beatIdx === 0 && state.accentBeatOne;
           playClick(evTime, isAccent ? 'accent' : 'beat');
         } else if (state.playSubdivisions) {
-          playClick(evTime, ev.count === '&' ? 'sub-and' : 'sub');
+          // Nos irregulares todas as colcheias internas soam iguais, para a pulsação ficar constante
+          playClick(evTime, ev.count === '&' && !state.beatGroups ? 'sub-and' : 'sub');
         }
       });
       visualQueue.sort((a, b) => a.time - b.time);
@@ -1388,7 +1543,7 @@
     function scheduler() {
       const lookahead = 0.12;
       while (nextBeatTime < audioCtx.currentTime + lookahead) {
-        const secPerBeat = 60.0 / state.bpm;
+        const secPerBeat = (60.0 / state.bpm) * beatLength(currentBeatIdx);
         const isScore = state.viewMode === 'score' && state.score.measures.length > 0;
         const beatsInMeasure = (isScore && state.score.measures[scheduledMeasureIdx])
           ? state.score.measures[scheduledMeasureIdx].beats
@@ -1554,18 +1709,21 @@
       }
 
       const secPerBeat = 60.0 / state.bpm;
-      const measureDur = secPerBeat * state.beatsPerMeasure;
+      const measureDur = secPerBeat * measureLength();
       let currentFingerSlot = -1;
       if (measureDur > 0 && now >= measureStartTime) {
         const elapsed = (now - measureStartTime) % measureDur;
         const pct = Math.min(100, Math.max(0, (elapsed / measureDur) * 100));
         document.getElementById('measure-progress').style.width = pct.toFixed(1) + '%';
 
-        const beatProgress = (elapsed / secPerBeat) % 1;
-        const activeFigId = state.activeBeat >= 0 ? state.beatFigures[state.activeBeat] : 'quarter';
-        const isTernaryFeel = state.isCompoundMeter || activeFigId === 'triplet';
-        const totalSlots = isTernaryFeel ? 3 : 4;
-        currentFingerSlot = Math.min(totalSlots - 1, Math.floor(beatProgress * totalSlots));
+        let beatPos = elapsed / secPerBeat;
+        let posIdx = 0;
+        while (posIdx < state.beatsPerMeasure - 1 && beatPos >= beatLength(posIdx)) {
+          beatPos -= beatLength(posIdx);
+          posIdx += 1;
+        }
+        const beatProgress = Math.min(1, beatPos / beatLength(posIdx));
+        currentFingerSlot = fingerSlotAt(beatProgress, isTernaryBeat(posIdx, state.beatFigures[posIdx]));
 
         if (state.viewMode === 'score') {
           const needle = document.getElementById('score-playhead-needle');
@@ -1649,7 +1807,9 @@
     function renderBeatsGrid() {
       const grid = document.getElementById('beats-grid');
       grid.className = 'grid gap-1.5 sm:gap-2 pb-0.5';
-      grid.style.gridTemplateColumns = `repeat(${state.beatsPerMeasure}, minmax(0, 1fr))`;
+      grid.style.gridTemplateColumns = state.beatGroups
+        ? state.beatGroups.map(g => `minmax(0, ${g}fr)`).join(' ')
+        : `repeat(${state.beatsPerMeasure}, minmax(0, 1fr))`;
 
       grid.innerHTML = Array.from({ length: state.beatsPerMeasure }, (_, idx) => {
         const figId = state.beatFigures[idx] || 'quarter';
@@ -1759,9 +1919,14 @@
         { key: 'a',    defaultLabel: 'a',                 cx: 266, tipY: 56,  baseY: 166, wTop: 30, wBase: 38, angle: 7,  labelY: 90 }
       ];
 
-      const isTernaryFeel = state.isCompoundMeter || figId === 'triplet';
+      const isTernaryFeel = isTernaryBeat(beatIdx, figId);
+
+      const activeEv = fig.events[activeEvIdx];
+      const isOnsetNow = Boolean(activeEv) && !activeEv.rest
+        && (sweepSlot < 0 || sweepSlot === fingerSlotAt(activeEv.offset, isTernaryFeel));
 
       const slotMatch = fingerSlots.map(slot => {
+        if (isOnsetNow && activeEvIdx > 0 && activeEv.count === slot.key) return { ev: activeEv, evIdx: activeEvIdx };
         const idx = fig.events.findIndex((ev, i) => {
           if (ev.rest) return false;
           if (slot.key === 'head') return i === 0;
@@ -1773,8 +1938,8 @@
       const fingersSvgParts = fingerSlots.map((slot, sIdx) => {
         const match = slotMatch[sIdx];
         const isUsed = Boolean(match);
-        const isStruckNow = isUsed && activeEvIdx === match.evIdx && (sweepSlot < 0 || sweepSlot === sIdx || (isTernaryFeel && sIdx === 2 && sweepSlot === 2));
-        const isSweepingSilent = state.isPlaying && !isStruckNow && sweepSlot === sIdx;
+        const isStruckNow = isUsed && isOnsetNow && activeEvIdx === match.evIdx;
+        const isSweepingSilent = state.isPlaying && !isOnsetNow && sweepSlot === sIdx;
         const label = isUsed ? formatSyllable(match.ev, beatIdx + 1) : slot.defaultLabel;
 
         const xLBase = slot.cx - slot.wBase / 2;
@@ -2287,6 +2452,7 @@
       state.beatsPerMeasure = m.beats;
       state.meterLabel = m.label;
       state.isCompoundMeter = m.isCompound;
+      state.beatGroups = null;
       state.beatFigures = [...m.figures];
       if (syncUI) {
         updateMeterUI();
@@ -2794,8 +2960,6 @@
       const figId = currentM.figures[beatIdx] || 'quarter';
       const fig = FIGURE_MAP[figId] || { events: [] };
       const activeEvIdx = state.isPlaying && state.activeBeat === beatIdx ? state.activeEvent : -1;
-      const isTernaryFeel = state.isCompoundMeter || figId === 'triplet';
-
       const fingerSlots = [
         { key: 'head', label: String(beatIdx + 1) },
         { key: 'e',    label: 'e' },
@@ -2806,7 +2970,7 @@
       const fingersStripHtml = fingerSlots.map((slot, sIdx) => {
         const matchIdx = fig.events.findIndex((ev, i) => !ev.rest && (slot.key === 'head' ? i === 0 : ev.count === slot.key));
         const isUsed = matchIdx >= 0;
-        const isStruck = isUsed && activeEvIdx === matchIdx && (sweepSlot < 0 || sweepSlot === sIdx || (isTernaryFeel && sIdx === 2 && sweepSlot === 2));
+        const isStruck = isUsed && activeEvIdx === matchIdx && (sweepSlot < 0 || sweepSlot === sIdx);
         const isSweep = state.isPlaying && !isStruck && sweepSlot === sIdx;
         const txt = isUsed ? formatSyllable(fig.events[matchIdx], beatIdx + 1) : slot.label;
 
@@ -3043,14 +3207,21 @@
 
     function renderCatalog() {
       const container = document.getElementById('figures-catalog');
+      const kind = meterKind();
+      const isGlobalIrregular = kind === 'irregular' && state.editMode === 'global';
+      const firstFigId = state.beatFigures[0];
       const targetFigId = state.editMode === 'global'
-        ? state.beatFigures[0]
+        ? (isGlobalIrregular ? (TERNARY_TO_BINARY[firstFigId] || firstFigId) : firstFigId)
         : state.beatFigures[state.selectedBeatIndex];
       const currentFig = FIGURE_MAP[targetFigId] || FIGURES[0];
 
-      const visibleFigures = FIGURES.filter(f =>
-        state.isCompoundMeter ? f.meterType === 'compound' : f.meterType !== 'compound'
-      );
+      const wantsTernary = kind === 'compound'
+        || (kind === 'irregular' && !isGlobalIrregular && state.beatGroups[state.selectedBeatIndex] === 3);
+      const visibleFigures = FIGURES.filter(f => {
+        if (isGlobalIrregular) return Boolean(BINARY_TO_TERNARY[f.id]);
+        if (kind === 'eighth') return f.meterType === 'eighth';
+        return wantsTernary ? f.meterType === 'compound' : (f.meterType !== 'compound' && f.meterType !== 'eighth');
+      });
 
       document.getElementById('figure-dropdown-preview').innerHTML = renderFigureSVG(currentFig.id, -1, true);
       document.getElementById('figure-dropdown-name').textContent = currentFig.name;
@@ -3080,7 +3251,7 @@
         btn.addEventListener('click', () => {
           const figId = btn.getAttribute('data-fig-id');
           if (state.editMode === 'global') {
-            state.beatFigures = Array(state.beatsPerMeasure).fill(figId);
+            state.beatFigures = Array.from({ length: state.beatsPerMeasure }, (_, i) => fitFigure(figId, i));
           } else {
             state.beatFigures[state.selectedBeatIndex] = figId;
           }
@@ -3116,7 +3287,8 @@
     function updateBPMUI() {
       document.getElementById('bpm-value').textContent = state.bpm;
       document.getElementById('bpm-slider').value = state.bpm;
-      document.getElementById('tempo-name').textContent = `(${getTempoName(state.bpm)})`;
+      document.getElementById('tempo-name').textContent = `(${getTempoName(state.bpm)})`
+        + (state.beatGroups ? ` • ♪ = ${state.bpm * 2}` : '');
       const durEl = document.getElementById('beat-duration-label');
       if (durEl) {
         const ms = Math.round(60000 / state.bpm);
@@ -3128,12 +3300,20 @@
     function updateMeterUI() {
       document.getElementById('meter-title').textContent = state.meterLabel;
       document.getElementById('meter-dropdown-label').textContent = state.meterLabel;
+      const groupsEl = document.getElementById('meter-dropdown-groups');
+      groupsEl.textContent = state.beatGroups ? state.beatGroups.join('+') : '';
+      groupsEl.classList.toggle('hidden', !state.beatGroups);
+      document.getElementById('bpm-beat-unit').textContent = beatUnitText();
+      updateBPMUI();
+      renderMeterGroupButtons();
       const activeBtn = Array.from(document.querySelectorAll('.meter-btn'))
         .find(b => b.getAttribute('data-label') === state.meterLabel);
       if (activeBtn) {
         document.getElementById('meter-dropdown-desc').textContent = activeBtn.getAttribute('data-desc') || '';
       } else {
-        document.getElementById('meter-dropdown-desc').textContent = state.isCompoundMeter ? 'Composto personalizado' : 'Personalizado';
+        document.getElementById('meter-dropdown-desc').textContent = state.beatGroups
+          ? `Irregular ${state.beatGroups.join('+')}`
+          : state.isCompoundMeter ? 'Composto personalizado' : 'Personalizado';
       }
       document.querySelectorAll('.meter-btn').forEach(btn => {
         const isCurrent = btn.getAttribute('data-label') === state.meterLabel;
@@ -3143,6 +3323,33 @@
             : 'hover:bg-[var(--secondary)]/60'
         }`;
       });
+    }
+
+    const GROUP_BTN_BASE = 'px-1.5 py-1 rounded-lg border text-[11px] font-mono font-semibold cursor-pointer transition ';
+
+    function groupButtonsHtml(num) {
+      return EIGHTH_GROUPINGS[num].map(groups => {
+        const text = groups.join('+');
+        const isCurrent = Boolean(state.beatGroups) && state.beatGroups.join('+') === text;
+        return `<button type="button" data-meter-num="${num}" data-meter-groups="${text}" class="${GROUP_BTN_BASE}${
+          isCurrent
+            ? 'border-[var(--primary)] bg-[var(--primary)]/15 text-[var(--primary)]'
+            : 'border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]/60'
+        }">${text}</button>`;
+      }).join('');
+    }
+
+    // Botões de agrupamento: 5/8 e 7/8 fixos no menu; os demais irregulares aparecem em "Personalizar"
+    function renderMeterGroupButtons() {
+      document.querySelectorAll('[data-groups-for]').forEach(el => {
+        el.innerHTML = groupButtonsHtml(Number(el.getAttribute('data-groups-for')));
+      });
+      const customEl = document.getElementById('custom-meter-groups');
+      const num = Number(document.getElementById('custom-meter-num').value);
+      const den = Number(document.getElementById('custom-meter-den').value);
+      const showCustom = den === 8 && Boolean(EIGHTH_GROUPINGS[num]) && EIGHTH_GROUPINGS[num].length > 1;
+      customEl.innerHTML = showCustom ? groupButtonsHtml(num) : '';
+      customEl.classList.toggle('hidden', !showCustom);
     }
 
     function updateEditModeUI() {
@@ -3202,8 +3409,17 @@
       document.body.classList.toggle('min-h-[100dvh]', isScore);
       document.body.style.overflow = isScore ? 'auto' : 'hidden';
 
+      if (!isScore && !state.beatGroups && meterKind() !== 'simple') {
+        // Ao voltar da Partitura, um compasso /8 volta a usar os grupos do metrônomo
+        normalizeEighthMeter();
+        updateMeterUI();
+        renderCatalog();
+        renderBeatsGrid();
+      }
+
       if (state.viewMode === 'notation') {
         central.classList.remove('hidden');
+        grid.classList.remove('hidden');
         renderCentralStage();
       } else if (state.viewMode === 'fingers') {
         stage.classList.remove('hidden');
@@ -3337,21 +3553,19 @@
       }
     });
 
-    function applyMeter(beats, label, isCompound) {
-      const wasCompound = state.isCompoundMeter;
+    function applyMeter(beats, label, isCompound, groups = null) {
+      const previousKind = meterKind();
       state.isCompoundMeter = isCompound;
-      const defaultFig = isCompound ? 'dotted_quarter' : 'sixteenths';
-      const fillFig = (isCompound !== wasCompound) ? defaultFig : (state.beatFigures[0] || defaultFig);
+      state.beatGroups = groups;
       state.beatsPerMeasure = beats;
       state.meterLabel = label;
-      const nextFigs = [];
-      for (let i = 0; i < beats; i++) {
-        nextFigs.push(isCompound !== wasCompound ? defaultFig : (state.beatFigures[i] || fillFig));
-      }
-      state.beatFigures = nextFigs;
-      if (isCompound !== wasCompound) state.guideFigureId = defaultFig;
-      const unitEl = document.getElementById('bpm-beat-unit');
-      if (unitEl) unitEl.textContent = isCompound ? '♩.=' : '♩=';
+      const isSameKind = meterKind() === previousKind;
+      const previousFigs = state.beatFigures;
+      const isLeavingEighthMeter = previousKind === 'irregular' || previousKind === 'eighth';
+      const startFigure = i => (isLeavingEighthMeter && meterKind() === 'simple') ? 'quarter' : defaultFigure(i);
+      state.beatFigures = Array.from({ length: beats }, (_, i) =>
+        isSameKind ? fitFigure(previousFigs[i] || previousFigs[0], i) : startFigure(i));
+      if (!isSameKind) state.guideFigureId = state.beatFigures[0];
       if (state.selectedBeatIndex >= beats) state.selectedBeatIndex = 0;
       if (state.isPlaying) currentBeatIdx = 0;
       document.getElementById('meter-dropdown-menu').classList.add('hidden');
@@ -3374,13 +3588,23 @@
     function applyCustomMeter(closeMenu = true) {
       const num = Math.min(16, Math.max(1, Number(document.getElementById('custom-meter-num').value) || 4));
       const den = Number(document.getElementById('custom-meter-den').value) || 4;
-      const isCompound = den === 8;
-      const beats = (den === 8 && num >= 6 && num % 3 === 0) ? num / 3 : num;
-      applyMeter(beats, `${num}/${den}`, isCompound);
+      const meter = describeMeter(num, den);
+      applyMeter(meter.beats, meter.label, meter.isCompound, meter.groups);
       if (!closeMenu) {
         document.getElementById('meter-dropdown-menu').classList.remove('hidden');
       }
     }
+
+    document.getElementById('meter-dropdown-menu').addEventListener('click', e => {
+      const btn = e.target.closest('[data-meter-groups]');
+      if (!btn) return;
+      e.stopPropagation(); // os botões são redesenhados e o clique não pode contar como "fora do menu"
+      const groups = btn.getAttribute('data-meter-groups').split('+').map(Number);
+      const meter = describeMeter(Number(btn.getAttribute('data-meter-num')), 8, groups);
+      applyMeter(meter.beats, meter.label, meter.isCompound, meter.groups);
+    });
+
+    document.getElementById('custom-meter-num').addEventListener('input', renderMeterGroupButtons);
 
     document.getElementById('btn-apply-custom-meter').addEventListener('click', () => {
       applyCustomMeter(true);
@@ -3524,17 +3748,33 @@
       } catch (_) {}
     }
 
+    // Converte compassos /8 vindos de estudos antigos ou da Partitura para o formato atual.
+    // Só muda o que está em uso na tela; o estudo salvo não é regravado.
+    function normalizeEighthMeter(savedGroups = null) {
+      const [num, den] = String(state.meterLabel).split('/').map(Number);
+      if (den !== 8) return;
+      const meter = describeMeter(num, den, savedGroups);
+      if (meter.isCompound) return;
+      const figs = state.beatFigures;
+      const keepFigures = figs.length === meter.beats && !state.isCompoundMeter;
+      state.isCompoundMeter = false;
+      state.beatGroups = meter.groups;
+      state.beatsPerMeasure = meter.beats;
+      state.beatFigures = Array.from({ length: meter.beats }, (_, i) => keepFigures ? fitFigure(figs[i], i) : defaultFigure(i));
+      if (state.selectedBeatIndex >= meter.beats) state.selectedBeatIndex = 0;
+    }
+
     function applyPlaylistConfig(pl) {
       state.bpm = pl.bpm;
       state.isCompoundMeter = !!pl.isCompound;
+      state.beatGroups = null;
       state.beatsPerMeasure = pl.beats;
       state.meterLabel = pl.label;
       state.beatFigures = [...pl.figures];
+      normalizeEighthMeter(pl.groups);
       state.editMode = pl.editMode || 'per-beat';
       state.selectedBeatIndex = 0;
-      state.guideFigureId = pl.figures[0] || 'quarter';
-      const unitEl = document.getElementById('bpm-beat-unit');
-      if (unitEl) unitEl.textContent = state.isCompoundMeter ? '♩.=' : '♩=';
+      state.guideFigureId = state.beatFigures[0] || 'quarter';
       if (state.isPlaying) currentBeatIdx = 0;
       document.getElementById('playlist-dropdown-menu').classList.add('hidden');
       updateBPMUI();
@@ -3559,7 +3799,7 @@
           <button type="button" data-custom-playlist-id="${pl.id}"
             class="flex-1 min-w-0 text-left px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]/60 transition cursor-pointer">
             <div class="font-semibold text-[var(--foreground)] truncate">⭐ ${pl.title}</div>
-            <div class="text-[10px] text-[var(--muted-foreground)]">${pl.label} • ${pl.bpm} BPM</div>
+            <div class="text-[10px] text-[var(--muted-foreground)]">${pl.label}${Array.isArray(pl.groups) ? ` (${pl.groups.join('+')})` : ''} • ${pl.bpm} BPM</div>
           </button>
           <button type="button" data-delete-playlist-id="${pl.id}" title="Excluir estudo salvo"
             class="px-2 py-1.5 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-red-500 hover:border-red-400 transition cursor-pointer text-xs">✕</button>
@@ -3595,6 +3835,7 @@
           beats: state.beatsPerMeasure,
           label: state.meterLabel,
           isCompound: state.isCompoundMeter,
+          groups: state.beatGroups ? [...state.beatGroups] : null,
           editMode: state.editMode,
           figures: [...state.beatFigures]
         });
