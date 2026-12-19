@@ -380,8 +380,8 @@
         </button>
       </footer>
 
-      <!-- 4. Barra de Navegação Inferior (Abas de Modo) -->
-      <nav class="px-2 sm:px-4 pb-2 pt-1 border-t border-[var(--card-border)] flex items-center justify-center shrink-0">
+      <!-- 4. Barra de Navegação Inferior (Abas de Modo, fixa no rodapé mesmo na Partitura) -->
+      <nav class="sticky bottom-0 z-40 bg-[var(--card)]/95 backdrop-blur-md px-2 sm:px-4 pb-2 pt-1.5 border-t border-[var(--card-border)] flex items-center justify-center shrink-0 rounded-b-2xl sm:rounded-b-3xl">
         <div class="w-full grid grid-cols-3 gap-1 bg-[var(--secondary)] p-1 rounded-xl text-[11px] sm:text-xs">
           <button id="view-notation" type="button" class="px-1.5 py-1.5 rounded-lg font-medium transition cursor-pointer text-center truncate">🎼 Figuras Rítmicas</button>
           <button id="view-fingers" type="button" class="px-1.5 py-1.5 rounded-lg font-medium transition cursor-pointer text-center truncate">✋ Dedos da Mão</button>
@@ -2878,9 +2878,19 @@
 
       stage.innerHTML = `
         <div id="score-drop-zone" class="w-full min-h-[75vh] flex flex-col justify-between bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-md overflow-hidden transition">
-          <!-- Barra da Folha (controles de arquivo e compasso; BPM/Play ficam no cabeçalho normal acima) -->
+          <!-- Barra da Folha (botão Início com logo do app + controles de arquivo e compasso) -->
           <div class="bg-slate-50 border-b border-slate-200 px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btn-score-home" type="button" title="Voltar para o início (Figuras Rítmicas)"
+                class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:border-blue-500 hover:bg-blue-50 text-slate-800 text-[11px] font-bold cursor-pointer inline-flex items-center gap-1.5 shadow-sm select-none">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                  <path d="M16 4L28 27H4L16 4Z" stroke="#1E293B" stroke-width="2.6" stroke-linejoin="round" fill="#F8FAFC"/>
+                  <line x1="16" y1="8" x2="21" y2="23" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round"/>
+                  <circle cx="19.8" cy="19.5" r="3" fill="#EA4335"/>
+                  <path d="M12.5 3.5L14.5 1.5L16 3L17.5 1.5L19.5 3.5" stroke="#FBBC05" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Início</span>
+              </button>
               <label for="score-file-input" id="btn-load-musicxml"
                 class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-semibold cursor-pointer hover:bg-blue-700 inline-flex items-center gap-1 select-none">
                 📂 Abrir MusicXML
@@ -2938,6 +2948,16 @@
           </div>
         </div>
       `;
+
+      const btnScoreHome = document.getElementById('btn-score-home');
+      if (btnScoreHome) {
+        btnScoreHome.addEventListener('click', () => {
+          if (state.isPlaying) stopMetronome();
+          state.viewMode = 'notation';
+          updateViewModeUI();
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        });
+      }
 
       const dropZone = document.getElementById('score-drop-zone');
       if (dropZone) {
