@@ -1,10 +1,11 @@
 {
   "name": "metronomo-didatico",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Metrônomo didático visual e interativo para iOS, iPadOS e Android",
   "scripts": {
     "css": "tailwindcss -c estilos/tailwind.config.js -i estilos/entrada.css -o www/tailwind.css --minify",
-    "sync": "npm run css && npx cap sync",
+    "versao": "node versao.js",
+    "sync": "npm run versao && npm run css && npx cap sync",
     "android": "npx cap open android",
     "ios": "npx cap open ios"
   },
