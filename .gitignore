@@ -6,3 +6,9 @@ android/app/build/
 android/capacitor-cordova-android-plugins/build/
 android/local.properties
 *.apk
+
+# Chaves de assinatura: nunca vão para o repositório
+*.jks
+*.keystore
+*.p12
+ponte-entre-chaves
