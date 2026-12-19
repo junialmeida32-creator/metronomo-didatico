@@ -159,6 +159,16 @@
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 h-[100dvh] overflow-hidden flex flex-col justify-center">
   <div id="app-shell" style="position:relative;z-index:1;" class="w-full max-w-4xl mx-auto px-2 sm:px-4 py-1.5 sm:py-2 h-full flex flex-col transition-all duration-200">
 
+    <!-- Aviso de versão nova (só no app Android) -->
+    <div id="update-notice" role="status" class="hidden absolute top-3 inset-x-3 z-50 p-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] shadow-lg">
+      <p class="m-0 text-sm font-bold">Versão <span id="update-version"></span> disponível</p>
+      <p id="update-notes" class="m-0 pt-1 text-xs text-[var(--muted-foreground)]"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="update-dismiss" type="button" class="h-10 px-3 rounded-xl text-sm font-semibold border border-[var(--border)] bg-[var(--background)] cursor-pointer">Agora não</button>
+        <a id="update-download" target="_blank" rel="noopener" class="h-10 px-4 rounded-xl text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] inline-flex items-center no-underline">Baixar</a>
+      </div>
+    </div>
+
     <!-- Console Unificado do Aplicativo (Proporção Material 3 Mobile-First Fixa) -->
     <div id="app-card" class="bg-[var(--card)]/92 border border-[var(--border)] rounded-2xl sm:rounded-3xl shadow-lg overflow-visible flex-1 min-h-0 flex flex-col justify-between">
 
@@ -1729,6 +1739,7 @@
       renderBeatsGrid();
       if (state.viewMode === 'score') renderScoreStage(0);
       requestAnimationFrame(visualLoop);
+      renderUpdateNotice();
     }
 
     function stopMetronome() {
@@ -1749,6 +1760,85 @@
       renderBeatsGrid();
       renderCentralStage();
       if (state.viewMode === 'fingers') renderFingersStage(-1);
+      renderUpdateNotice();
+    }
+
+    // ---- Aviso de versão nova ----
+    // Só no app Android: o site já se atualiza sozinho. Consulta o GitHub uma vez por dia e, havendo aviso pendente, também ao abrir.
+    const UPDATE_KEY = 'metronomo_atualizacao_v1';
+    const RELEASES_API = 'https://api.github.com/repos/junialmeida32-creator/metronomo-didatico/releases/latest';
+    const DOWNLOADS_URL = 'https://github.com/junialmeida32-creator/metronomo-didatico/releases/download/';
+    const UPDATE_INTERVAL_MS = 24 * 60 * 60 * 1000;
+    // No Android, navigator.onLine diz "online" até em modo avião; só uma resposta do GitHub confirma a conexão
+    let isConnectionConfirmed = false;
+
+    function isNativeAndroid() {
+      return isNativeApp() && window.Capacitor.getPlatform() === 'android';
+    }
+
+    function loadUpdateInfo() {
+      try {
+        return JSON.parse(localStorage.getItem(UPDATE_KEY)) || {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function saveUpdateInfo(changes) {
+      try {
+        localStorage.setItem(UPDATE_KEY, JSON.stringify({ ...loadUpdateInfo(), ...changes }));
+      } catch (_) {}
+    }
+
+    function isNewerVersion(candidate, current) {
+      if (!/^\d+\.\d+\.\d+$/.test(candidate)) return false;
+      const [a, b] = [candidate, current].map(v => v.split('.').map(Number));
+      const i = a.findIndex((part, idx) => part !== b[idx]);
+      return i !== -1 && a[i] > b[i];
+    }
+
+    function hasPendingUpdate({ version, url, dismissed }) {
+      return version !== dismissed && String(url).startsWith(DOWNLOADS_URL) &&
+        isNewerVersion(String(version), document.getElementById('app-version').textContent);
+    }
+
+    function renderUpdateNotice() {
+      const info = loadUpdateInfo();
+      const { version, notes, url } = info;
+      const isVisible = isConnectionConfirmed && !state.isPlaying && hasPendingUpdate(info);
+      document.getElementById('update-notice').classList.toggle('hidden', !isVisible);
+      if (!isVisible) return;
+      document.getElementById('update-version').textContent = version;
+      document.getElementById('update-notes').textContent = notes || '';
+      document.getElementById('update-download').href = url;
+    }
+
+    async function checkForUpdate() {
+      const info = loadUpdateInfo();
+      const elapsed = Date.now() - (info.checkedAt || 0);
+      const isRecent = elapsed >= 0 && elapsed < UPDATE_INTERVAL_MS;
+      const needsConnectionCheck = hasPendingUpdate(info) && !isConnectionConfirmed;
+      if (isNativeAndroid() && (!isRecent || needsConnectionCheck)) {
+        try {
+          const response = await fetch(RELEASES_API);
+          if (response.ok) {
+            const release = await response.json();
+            const apk = (release.assets || []).find(asset => asset.name.endsWith('.apk'));
+            const text = String(release.body || '').replace(/[#*`_]/g, '').replace(/\s+/g, ' ').trim();
+            saveUpdateInfo({
+              checkedAt: Date.now(),
+              version: apk ? String(release.tag_name).replace(/^v/, '') : '',
+              notes: text.length > 160 ? text.slice(0, 157).trimEnd() + '…' : text,
+              url: apk ? apk.browser_download_url : ''
+            });
+            isConnectionConfirmed = true;
+          }
+        } catch (_) {
+          // Sem conexão ou GitHub fora do ar: tenta na próxima vez
+          isConnectionConfirmed = false;
+        }
+      }
+      renderUpdateNotice();
     }
 
     function renderCentralStage() {
@@ -4074,6 +4164,15 @@
       isThemeChosen = true;
     });
 
+    document.getElementById('update-dismiss').addEventListener('click', () => {
+      saveUpdateInfo({ dismissed: loadUpdateInfo().version });
+      renderUpdateNotice();
+    });
+    window.addEventListener('online', checkForUpdate);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkForUpdate();
+    });
+
     // ---- Preferências: salvar e restaurar ----
     let isThemeChosen = typeof savedPreferences.darkMode === 'boolean';
     let savedStudy = savedPreferences.study || null;
@@ -4170,6 +4269,7 @@
     renderPlaylists();
     updateProgressiveUI();
     renderGuide();
+    checkForUpdate();
   </script>
 </body>
 </html>
