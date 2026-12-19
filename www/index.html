@@ -465,10 +465,25 @@
   </div>
 
   <script>
+    // Preferências do usuário (os estudos salvos ficam em outra chave: metronomo_custom_playlists_v1)
+    const PREFERENCES_KEY = 'metronomo_preferencias_v1';
+    const savedPreferences = (() => {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(PREFERENCES_KEY));
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch (_) {
+        return {};
+      }
+    })();
+    // Sem escolha do usuário, o tema acompanha o do aparelho
+    const prefersDark = typeof savedPreferences.darkMode === 'boolean'
+      ? savedPreferences.darkMode
+      : Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
     // Margens do sistema (barra de status/gestos) são aplicadas nativamente no Android via WindowInsetsCompat em MainActivity.java
     // Aplica tema padrão apenas quando aberto fora do host (ex.: navegador em outro computador)
     if (!getComputedStyle(document.documentElement).getPropertyValue('--background').trim()) {
-      const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const dark = prefersDark;
       const vars = dark ? {
         '--background': '#0f172a', '--card': '#1e293b', '--foreground': '#f8fafc',
         '--muted-foreground': '#94a3b8', '--border': '#334155', '--card-border': '#334155',
@@ -3850,6 +3865,7 @@
       document.getElementById('syllable-mode-label').textContent =
         state.syllableMode === 'count' ? '1 e i a' : 'Ta ka di mi';
       renderBeatsGrid();
+      renderCentralStage();
     });
 
     window.addEventListener('keydown', e => {
@@ -4054,8 +4070,96 @@
 
     document.getElementById('btn-theme-toggle').addEventListener('click', () => {
       applyTheme(!state.darkMode);
+      isThemeChosen = true;
     });
 
+    // ---- Preferências: salvar e restaurar ----
+    let isThemeChosen = typeof savedPreferences.darkMode === 'boolean';
+    let savedStudy = savedPreferences.study || null;
+
+    function savePreferences() {
+      // Na Partitura, compasso e figuras são os da música aberta, não a escolha do usuário
+      if (state.viewMode !== 'score') {
+        savedStudy = {
+          meter: state.meterLabel,
+          groups: state.beatGroups,
+          figures: state.beatFigures,
+          editMode: state.editMode
+        };
+      }
+      const preferences = {
+        bpm: state.bpm,
+        study: savedStudy,
+        playSubdivisions: state.playSubdivisions,
+        accentBeatOne: state.accentBeatOne,
+        syllableMode: state.syllableMode,
+        progressive: {
+          stepBpm: state.progressive.stepBpm,
+          everyMeasures: state.progressive.everyMeasures,
+          maxBpm: state.progressive.maxBpm
+        }
+      };
+      if (isThemeChosen) preferences.darkMode = state.darkMode;
+      try {
+        localStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences));
+      } catch (_) {}
+    }
+
+    // Cada valor é conferido: se algo salvo for inválido, só aquele item volta ao padrão
+    function restorePreferences() {
+      const pref = savedPreferences;
+      const isInRange = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
+
+      if (isInRange(pref.bpm, 30, 240)) state.bpm = pref.bpm;
+      if (typeof pref.playSubdivisions === 'boolean') state.playSubdivisions = pref.playSubdivisions;
+      if (typeof pref.accentBeatOne === 'boolean') state.accentBeatOne = pref.accentBeatOne;
+      if (pref.syllableMode === 'solfege') state.syllableMode = 'solfege';
+
+      const [num, den] = String(pref.study && pref.study.meter).split('/').map(Number);
+      if (isInRange(num, 1, 16) && [2, 4, 8, 16].includes(den)) {
+        const meter = describeMeter(num, den, pref.study.groups);
+        const figs = pref.study.figures;
+        state.beatsPerMeasure = meter.beats;
+        state.meterLabel = meter.label;
+        state.isCompoundMeter = meter.isCompound;
+        state.beatGroups = meter.groups;
+        const hasFigures = Array.isArray(figs) && figs.length === meter.beats;
+        const fallback = i => meterKind() === 'simple' ? 'quarter' : defaultFigure(i);
+        state.beatFigures = Array.from({ length: meter.beats }, (_, i) =>
+          hasFigures && Object.hasOwn(FIGURE_MAP, figs[i]) ? fitFigure(figs[i], i) : fallback(i));
+        state.guideFigureId = state.beatFigures[0];
+        if (pref.study.editMode === 'per-beat') state.editMode = 'per-beat';
+      }
+
+      const prog = pref.progressive || {};
+      if ([2, 5, 10].includes(prog.stepBpm)) state.progressive.stepBpm = prog.stepBpm;
+      if ([2, 4, 8].includes(prog.everyMeasures)) state.progressive.everyMeasures = prog.everyMeasures;
+      if (isInRange(prog.maxBpm, 40, 240)) state.progressive.maxBpm = prog.maxBpm;
+
+      document.getElementById('toggle-sub-sound').checked = state.playSubdivisions;
+      document.getElementById('toggle-accent').checked = state.accentBeatOne;
+      document.getElementById('syllable-mode-label').textContent =
+        state.syllableMode === 'count' ? '1 e i a' : 'Ta ka di mi';
+      document.getElementById('prog-step').value = state.progressive.stepBpm;
+      document.getElementById('prog-bars').value = state.progressive.everyMeasures;
+      document.getElementById('prog-max').value = state.progressive.maxBpm;
+      applyTheme(prefersDark);
+    }
+
+    // Salva logo após cada ajuste e também ao sair, para o caso de o Android fechar o app
+    let saveTimer = null;
+    function scheduleSave() {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(savePreferences, 250);
+    }
+    ['click', 'input', 'change', 'keydown'].forEach(type => document.addEventListener(type, scheduleSave, true));
+    window.addEventListener('pagehide', savePreferences);
+    window.addEventListener('appSaiuDaTela', savePreferences);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') savePreferences();
+    });
+
+    restorePreferences();
     updateBPMUI();
     updateMeterUI();
     updateEditModeUI();
