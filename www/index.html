@@ -4136,6 +4136,8 @@
       }
       const lbl = document.getElementById('theme-toggle-label');
       if (lbl) lbl.textContent = dark ? '☀️ Modo Claro' : '🌙 Modo Noturno';
+      const systemBars = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CorDasBarras;
+      if (systemBars) systemBars.aplicar({ cor: vars['--background'], escuro: dark }).catch(() => {});
     }
 
     document.getElementById('toggle-progressive').addEventListener('change', e => {

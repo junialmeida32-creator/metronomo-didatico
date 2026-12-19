@@ -19,6 +19,7 @@ O dono do projeto é músico e professor: fale com ele em português, simples e 
 | `ferramentas/` | Cria a chave de assinatura e gera o APK final |
 | `android/app/src/main/java/.../MainActivity.java` | Margens do sistema (Android 15 desenha sob as barras) |
 | `android/app/src/main/java/.../TelaAcesaPlugin.java` | Mantém a tela acesa e avisa quando o app sai da tela |
+| `android/app/src/main/java/.../CorDasBarrasPlugin.java` | Faixas do topo e da base na cor do tema |
 
 ## Comandos
 ```bash
@@ -74,7 +75,5 @@ A tag precisa ser `vX.Y.Z` e o APK precisa estar anexado, ou o aviso dentro do a
 - **Assinatura:** as chaves ficam em `~/Metronomo-Didatico-chaves`, fora do repositório, que é público. O APK final leva a chave antiga, a nova e a ponte entre elas, para atualizar as versões até a 1.0.6 sem desinstalar. Guarde as três.
 
 ## Pendências
-- Criar a chave definitiva (`bash ferramentas/criar-chave.sh`) antes de publicar a 1.1.0.
-- Faixas do sistema (topo e base) ficam claras no tema escuro, com a hora quase invisível.
 - Grupos irregulares (5/8, 7/8) na Partitura.
 - Play Store: adiada pelo dono. iOS e layout próprio para tablet: ideias futuras.

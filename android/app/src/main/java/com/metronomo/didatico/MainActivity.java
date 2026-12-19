@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(TelaAcesaPlugin.class);
+        registerPlugin(CorDasBarrasPlugin.class);
         super.onCreate(savedInstanceState);
         View content = findViewById(android.R.id.content);
         if (content != null) {
